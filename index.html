@@ -228,7 +228,8 @@ textarea { resize: vertical; min-height: 72px; }
 }
 .chip b { font-family: var(--font-mono); font-weight: 500; font-variant-numeric: tabular-nums; }
 .chip[aria-pressed="true"] { background: var(--secondary-container); color: var(--on-secondary-container); border-color: transparent; border-radius: 12px; }
-.chip[aria-pressed="true"]::before { content: "✓"; font-size: 0.85rem; }
+.chip.icon { justify-content: center; }
+.chip.icon[aria-pressed="true"] { background: var(--primary); color: var(--on-primary); --icon-fill: color-mix(in srgb, var(--on-primary) 28%, transparent); }
 .chip.late b { color: var(--error); } .chip.today b { color: var(--warn); }
 .chip.dayf { background: var(--primary-container); color: var(--on-primary-container); border-color: transparent; }
 #project { margin-left: auto; width: auto; min-height: 36px; padding: 6px 12px; border-radius: 8px; font-size: 0.875rem; border-color: var(--outline-variant); background-color: transparent; }
