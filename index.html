@@ -97,7 +97,7 @@ h1 { margin: 0; font-size: clamp(2rem, 6vw, 2.75rem); line-height: 1.1; font-wei
 #theme[data-mode="dark"] { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21q-3.75 0-6.375-2.625T3 12t2.625-6.375T12 3q.35 0 .688.025t.662.075q-1.025.725-1.638 1.888T11.1 7.5q0 2.25 1.575 3.825T16.5 12.9q1.375 0 2.525-.613T20.9 10.65q.05.325.075.662T21 12q0 3.75-2.625 6.375T12 21'/%3E%3C/svg%3E"); }
 #theme[data-mode="light"] { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 17a5 5 0 1 1 0-10 5 5 0 0 1 0 10M11 1h2v3h-2zm0 19h2v3h-2zM3.5 4.9l1.4-1.4 2.1 2.1-1.4 1.4zm13.1 13.1 1.4-1.4 2.1 2.1-1.4 1.4zM1 11h3v2H1zm19 0h3v2h-3zM3.5 19.1l2.1-2.1 1.4 1.4-2.1 2.1zM16.6 6l2.1-2.1 1.4 1.4-2.1 2.1z'/%3E%3C/svg%3E"); }
 #themeTxt { display: none; }
-:is(.btn, .chip, select, input, textarea, .check, .col, .fab):focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+:is(.btn, .chip, select, input, textarea, .check, .col):focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
 
 /* add form: dialog-like card */
 /* task form: a dialog over the page (bottom sheet on phones), so it opens in place wherever the list is scrolled */
@@ -427,7 +427,6 @@ mark { background: var(--primary-container); color: var(--on-primary-container);
 .toast button { font: inherit; font-weight: 600; background: transparent; color: var(--inverse-primary); border: 0; padding: 10px 14px; border-radius: 999px; cursor: pointer; min-height: 44px; }
 
 /* FAB: rounded square, primary container */
-.fab { display: none; }
 @media (max-width: 600px) {
   .wrap { padding-top: 20px; }
   header { padding-inline: 2px; }
@@ -435,14 +434,6 @@ mark { background: var(--primary-container); color: var(--on-primary-container);
   #addBtn, #refresh { flex: 0 0 48px !important; width: 48px; height: 48px; padding: 0; font-size: 1.35rem; }
   #addBtn { order: 9; }
   .actions .lbl { display: none; }
-  .fab {
-    display: grid; place-items: center; position: fixed; z-index: 15; right: max(16px, env(safe-area-inset-right, 0px));
-    bottom: calc(20px + env(safe-area-inset-bottom, 0px)); width: 72px; height: 72px; border-radius: 22px;
-    border: 0; background: var(--primary-container); color: var(--on-primary-container); font-size: 32px; line-height: 1;
-    box-shadow: var(--shadow); cursor: pointer; transition: transform .35s var(--spring), border-radius .4s var(--spring);
-  }
-  .fab:active { transform: scale(0.92); border-radius: 36px; }
-  .toast { bottom: calc(104px + env(safe-area-inset-bottom, 0px)); }
   .add {
     left: 0; right: 0; top: auto; bottom: 0; transform: none; width: auto; max-height: calc(100% - 24px);
     border-radius: 28px 28px 0 0; padding: 10px 16px calc(14px + env(safe-area-inset-bottom, 0px));
@@ -571,7 +562,6 @@ mark { background: var(--primary-container); color: var(--on-primary-container);
 
 </div>
 
-<button class="fab" id="fab" type="button" aria-label="Добавить задачу">+</button>
 <div class="toast" id="toast" role="status" hidden><span id="toastText"></span><button type="button" id="toastBtn">Отменить</button></div>
 
 <script>
@@ -1661,8 +1651,6 @@ mark { background: var(--primary-container); color: var(--on-primary-container);
   // ---------- events ----------
   $("refresh").addEventListener("click", () => { retried = false; load(); });
   $("addBtn").addEventListener("click", () => openForm());
-  $("fab").addEventListener("click", () => openForm());
-  if (tallFrame()) $("fab").hidden = true;
   $("fCancel").addEventListener("click", closeForm);
   $("scrim").addEventListener("click", closeForm);
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("addForm").hidden) closeForm(); });
