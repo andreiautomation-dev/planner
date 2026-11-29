@@ -18,7 +18,12 @@
    PICTURE: the task list itself as a stack of rounded tonal cards, 14-day due strip above it
    COLOUR and TYPE: tonal scheme from a steel-blue seed; red/amber/green state containers; Roboto Flex + Roboto Mono
    LAYOUT: one column; large title, search bar, connected sort buttons, filter chips, list; FAB on phones */
+/* Icon style «Двухтон»: 24 grid, 2px round line in the text colour, the main closed shape filled with --icon-fill */
+.ic { width: 22px; height: 22px; flex: 0 0 auto; display: block; stroke-width: 2; overflow: visible; }
+.ic.sm { width: 14px; height: 14px; stroke-width: 2.2; }
+.btn.primary, .view-btn[aria-pressed="true"], .chip.grp.icon[aria-pressed="true"], .mic-btn.on { --icon-fill: rgba(255, 255, 255, 0.28); }
 :root {
+  --icon-fill: #b9d2f1;
   --primary: #36618e; --on-primary: #ffffff; --primary-container: #d1e4ff; --on-primary-container: #001d36;
   --secondary-container: #d7e3f7; --on-secondary-container: #101c2b;
   --surface: #f8f9ff; --sc-low: #f2f3fa; --sc: #eceef4; --sc-high: #e6e8ee; --sc-highest: #e0e2e8;
@@ -37,6 +42,7 @@
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]):not([data-ui="light"]) {
+    --icon-fill: #2c5683;
     --primary: #a0cafd; --on-primary: #003258; --primary-container: #194975; --on-primary-container: #d1e4ff;
     --secondary-container: #3b4858; --on-secondary-container: #d7e3f7;
     --surface: #111418; --sc-low: #191c20; --sc: #1d2024; --sc-high: #282a2f; --sc-highest: #33353a;
@@ -51,6 +57,7 @@
   }
 }
 :root[data-theme="dark"]:not([data-ui="light"]), :root[data-ui="dark"] {
+    --icon-fill: #2c5683;
   --primary: #a0cafd; --on-primary: #003258; --primary-container: #194975; --on-primary-container: #d1e4ff;
   --secondary-container: #3b4858; --on-secondary-container: #d7e3f7;
   --surface: #111418; --sc-low: #191c20; --sc: #1d2024; --sc-high: #282a2f; --sc-highest: #33353a;
@@ -92,19 +99,9 @@ h1 { margin: 0; font-size: clamp(2rem, 6vw, 2.75rem); line-height: 1.1; font-wei
 .btn:active { transform: scale(0.95); border-radius: 14px; }
 .btn[disabled] { opacity: 0.5; cursor: default; transform: none; }
 #theme { width: 48px; height: 48px; padding: 0; }
-#theme .ico { display: none; }
-#theme::before { content: ""; width: 24px; height: 24px; background: currentColor; -webkit-mask: var(--ic) center / contain no-repeat; mask: var(--ic) center / contain no-repeat; }
-#theme { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 22q-2.075 0-3.9-.788t-3.175-2.137T2.788 15.9 2 12t.788-3.9 2.137-3.175T8.1 2.788 12 2t3.9.788 3.175 2.137T21.213 8.1 22 12t-.788 3.9-2.137 3.175-3.175 2.138T12 22m1-2.075q2.975-.375 4.988-2.613T20 12t-2.013-5.312T13 4.075z'/%3E%3C/svg%3E"); }
-#theme[data-mode="dark"] { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21q-3.75 0-6.375-2.625T3 12t2.625-6.375T12 3q.35 0 .688.025t.662.075q-1.025.725-1.638 1.888T11.1 7.5q0 2.25 1.575 3.825T16.5 12.9q1.375 0 2.525-.613T20.9 10.65q.05.325.075.662T21 12q0 3.75-2.625 6.375T12 21'/%3E%3C/svg%3E"); }
-#theme[data-mode="light"] { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 17a5 5 0 1 1 0-10 5 5 0 0 1 0 10M11 1h2v3h-2zm0 19h2v3h-2zM3.5 4.9l1.4-1.4 2.1 2.1-1.4 1.4zm13.1 13.1 1.4-1.4 2.1 2.1-1.4 1.4zM1 11h3v2H1zm19 0h3v2h-3zM3.5 19.1l2.1-2.1 1.4 1.4-2.1 2.1zM16.6 6l2.1-2.1 1.4 1.4-2.1 2.1z'/%3E%3C/svg%3E"); }
 #themeTxt { display: none; }
 /* table link: icon only (Material «table_view») */
 #edit.icon-btn { width: 48px; height: 48px; padding: 0; flex: 0 0 48px !important; }
-#edit.icon-btn::before {
-  content: ""; width: 22px; height: 22px; background: currentColor;
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 21q-.825 0-1.412-.587T3 19V5q0-.825.588-1.412T5 3h14q.825 0 1.413.588T21 5v14q0 .825-.587 1.413T19 21zm0-12h14V5H5zm4.5 5h5v-3h-5zm0 5h5v-3h-5zM5 14h2.5v-3H5zm11.5 0H19v-3h-2.5zM5 19h2.5v-3H5zm11.5 0H19v-3h-2.5z'/%3E%3C/svg%3E") center / contain no-repeat;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 21q-.825 0-1.412-.587T3 19V5q0-.825.588-1.412T5 3h14q.825 0 1.413.588T21 5v14q0 .825-.587 1.413T19 21zm0-12h14V5H5zm4.5 5h5v-3h-5zm0 5h5v-3h-5zM5 14h2.5v-3H5zm11.5 0H19v-3h-2.5zM5 19h2.5v-3H5zm11.5 0H19v-3h-2.5z'/%3E%3C/svg%3E") center / contain no-repeat;
-}
 :is(.btn, .chip, select, input, textarea, .check, .col):focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
 
 /* add form: dialog-like card */
@@ -136,11 +133,6 @@ textarea { resize: vertical; min-height: 72px; }
   background: transparent; color: var(--on-variant); cursor: pointer; display: grid; place-items: center;
 }
 .mic-wrap.ta .mic-btn { top: 4px; transform: none; }
-.mic-btn::before {
-  content: ""; width: 22px; height: 22px; background: currentColor;
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 14q-1.25 0-2.125-.875T9 11V5q0-1.25.875-2.125T12 2t2.125.875T15 5v6q0 1.25-.875 2.125T12 14m-1 7v-3.075q-2.6-.35-4.3-2.325T5 11h2q0 2.075 1.463 3.538T12 16t3.538-1.463T17 11h2q0 2.625-1.7 4.6T13 17.925V21z'/%3E%3C/svg%3E") center / contain no-repeat;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 14q-1.25 0-2.125-.875T9 11V5q0-1.25.875-2.125T12 2t2.125.875T15 5v6q0 1.25-.875 2.125T12 14m-1 7v-3.075q-2.6-.35-4.3-2.325T5 11h2q0 2.075 1.463 3.538T12 16t3.538-1.463T17 11h2q0 2.625-1.7 4.6T13 17.925V21z'/%3E%3C/svg%3E") center / contain no-repeat;
-}
 .mic-btn:hover { background: color-mix(in srgb, currentColor 10%, transparent); }
 .mic-btn.on { background: var(--error); color: var(--surface); }
 @media (prefers-reduced-motion: no-preference) { .mic-btn.on { animation: micPulse 1.2s ease-in-out infinite; } }
@@ -156,9 +148,11 @@ textarea { resize: vertical; min-height: 72px; }
 .search {
   font: inherit; font-size: 16px; width: 100%; min-height: 56px; border: 0; border-radius: 999px;
   padding: 0 20px 0 52px; background: var(--sc-high); color: var(--on-surface);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%2373777f'%3E%3Cpath d='M15.5 14h-.79l-.28-.27A6.5 6.5 0 1 0 9.5 16a6.47 6.47 0 0 0 4.23-1.57l.27.28v.79l5 5L20.49 19zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14'/%3E%3C/svg%3E");
-  background-repeat: no-repeat; background-position: 18px center; background-size: 22px;
 }
+.search-wrap { position: relative; }
+.search-ic { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); color: var(--on-variant); pointer-events: none; }
+.arch-ic { color: var(--on-variant); display: grid; }
+.sort-ic { display: grid; }
 .search::placeholder { color: var(--on-variant); }
 
 /* sort: one compact chip that opens a Material menu */
@@ -166,19 +160,8 @@ textarea { resize: vertical; min-height: 72px; }
 .ctl-row { position: relative; }
 .sort-btn { min-height: 44px; gap: 6px; }
 .sort-btn b { font-family: var(--font-mono); font-weight: 500; }
-.sort-ic, .chip.grp.icon::before {
-  content: ""; width: 18px; height: 18px; background: currentColor; flex: 0 0 auto;
-  -webkit-mask: var(--ic) center / contain no-repeat; mask: var(--ic) center / contain no-repeat;
-}
-.sort-ic { display: inline-block; --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 18v-2h6v2zm0-5v-2h12v2zm0-5V6h18v2z'/%3E%3C/svg%3E"); }
 .view-btn { width: 44px; min-height: 44px; padding: 0; justify-content: center; flex: 0 0 auto; }
-.view-btn::before {
-  content: ""; width: 20px; height: 20px; background: currentColor;
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 22q-.825 0-1.412-.587T3 20V6q0-.825.588-1.412T5 4h1V2h2v2h8V2h2v2h1q.825 0 1.413.588T21 6v14q0 .825-.587 1.413T19 22zm0-2h14V10H5zM5 8h14V6H5zm2 6v-2h10v2zm0 4v-2h7v2z'/%3E%3C/svg%3E") center / contain no-repeat;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 22q-.825 0-1.412-.587T3 20V6q0-.825.588-1.412T5 4h1V2h2v2h8V2h2v2h1q.825 0 1.413.588T21 6v14q0 .825-.587 1.413T19 22zm0-2h14V10H5zM5 8h14V6H5zm2 6v-2h10v2zm0 4v-2h7v2z'/%3E%3C/svg%3E") center / contain no-repeat;
-}
 .view-btn[aria-pressed="true"] { background: var(--primary); color: var(--on-primary); border-color: transparent; border-radius: 12px; }
-.view-btn[aria-pressed="true"]::before { content: ""; }
 .week-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 2px 0 8px; }
 .week-nav > .chip { width: 44px; min-height: 44px; justify-content: center; font-size: 1.3rem; padding: 0; }
 .week-mid { display: flex; flex-direction: column; align-items: center; gap: 2px; }
@@ -194,8 +177,6 @@ textarea { resize: vertical; min-height: 72px; }
 .week-foot { padding: 14px 6px 2px; font-size: 0.8rem; color: var(--on-variant); }
 .chip.grp.icon[aria-pressed="true"] { background: var(--primary); color: var(--on-primary); border-color: transparent; }
 .chip.grp.icon { width: 44px; min-height: 44px; padding: 0; justify-content: center; }
-.chip.grp.icon::before { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 5h18v4H3zm0 5h18v4H3zm0 5h18v4H3z' opacity='.9'/%3E%3C/svg%3E"); }
-.chip.grp.icon[aria-pressed="true"]::before { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 5h18v4H3zm0 5h18v4H3zm0 5h18v4H3z'/%3E%3C/svg%3E"); }
 .menu {
   position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; width: min(280px, 100%);
   background: var(--sc-high); color: var(--on-surface); border-radius: 16px; padding: 6px; box-shadow: var(--shadow);
@@ -303,11 +284,6 @@ textarea { resize: vertical; min-height: 72px; }
   background: transparent; display: grid; place-items: center; color: inherit; opacity: 0.55;
   transition: opacity .2s, background-color .2s, transform .35s var(--spring);
 }
-.copy-btn::before {
-  content: ""; width: 18px; height: 18px; background: currentColor;
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 18q-.825 0-1.412-.587T7 16V4q0-.825.588-1.412T9 2h9q.825 0 1.413.588T20 4v12q0 .825-.587 1.413T18 18zm0-2h9V4H9zm-4 6q-.825 0-1.412-.587T3 20V6h2v14h11v2z'/%3E%3C/svg%3E") center / contain no-repeat;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 18q-.825 0-1.412-.587T7 16V4q0-.825.588-1.412T9 2h9q.825 0 1.413.588T20 4v12q0 .825-.587 1.413T18 18zm0-2h9V4H9zm-4 6q-.825 0-1.412-.587T3 20V6h2v14h11v2z'/%3E%3C/svg%3E") center / contain no-repeat;
-}
 .copy-btn:hover, .copy-btn:focus-visible { opacity: 1; background: color-mix(in srgb, currentColor 10%, transparent); }
 .copy-btn:active { transform: scale(0.88); }
 .copy-btn[disabled] { display: none; }
@@ -322,7 +298,7 @@ textarea { resize: vertical; min-height: 72px; }
 .task.late .rel { color: var(--error); font-weight: 600; opacity: 1; }
 .task.today .rel { color: var(--warn); font-weight: 600; opacity: 1; }
 .proj-line { grid-column: 2 / -1; font-size: 0.68rem; letter-spacing: 0.01em; font-weight: 500; color: inherit; opacity: 0.75; margin-top: -2px; overflow-wrap: anywhere; }
-.proj-line .proj::before { content: "▤ "; opacity: 0.7; }
+.proj-line .proj, .proj-line .hrs { display: inline-flex; align-items: center; gap: 4px; }
 .proj-line { display: flex; flex-wrap: wrap; gap: 2px 12px; }
 .proj-line .hrs { font-variant-numeric: tabular-nums; }
 .due-chip { display: inline-flex; align-items: baseline; gap: 5px; white-space: nowrap; flex: 0 0 auto; }
@@ -454,9 +430,6 @@ mark { background: var(--primary-container); color: var(--on-primary-container);
 /* archive strip inside the summary card */
 .arch { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; border-top: 1px solid var(--outline-variant); padding-top: 12px; }
 .arch p { margin: 0; flex: 1 1 180px; font-size: 0.85rem; color: var(--on-variant); min-width: 0; }
-.arch-ic { width: 20px; height: 20px; background: var(--on-variant); flex: 0 0 auto;
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M20.54 5.23 19.15 3.55A1.45 1.45 0 0 0 18 3H6c-.47 0-.88.21-1.16.55L3.46 5.23C3.17 5.57 3 6.02 3 6.5V19c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6.5c0-.48-.17-.93-.46-1.27M12 17.5 6.5 12H10v-2h4v2h3.5zM5.12 5l.81-1h12l.94 1z'/%3E%3C/svg%3E") center / contain no-repeat;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M20.54 5.23 19.15 3.55A1.45 1.45 0 0 0 18 3H6c-.47 0-.88.21-1.16.55L3.46 5.23C3.17 5.57 3 6.02 3 6.5V19c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6.5c0-.48-.17-.93-.46-1.27M12 17.5 6.5 12H10v-2h4v2h3.5zM5.12 5l.81-1h12l.94 1z'/%3E%3C/svg%3E") center / contain no-repeat; }
 .arch-act { display: flex; gap: 8px; align-items: center; margin-left: auto; }
 .arch .link { color: var(--primary); font-size: 0.85rem; font-weight: 500; text-decoration: none; padding: 8px 4px; }
 #archNo { background: transparent; color: var(--primary); }
@@ -514,6 +487,8 @@ mark { background: var(--primary-container); color: var(--on-primary-container);
   @keyframes spin { to { transform: rotate(360deg); } }
 }
 </style></head><body>
+<!-- icon set «Двухтон»: see ICONS.md -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><symbol id="ic-plus" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path fill="none" stroke="currentColor" d="M12 5v14M5 12h14"/></symbol><symbol id="ic-refresh" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path fill="none" stroke="currentColor" d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path fill="none" stroke="currentColor" d="M19.5 4.5v4h-4"/></symbol><symbol id="ic-table" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path style="fill:var(--icon-fill)" stroke="none" d="M3 7a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v3H3z"/><rect fill="none" stroke="currentColor" x="3" y="4" width="18" height="16" rx="3"/><path fill="none" stroke="currentColor" d="M3 10h18M9 10v10M15 10v10"/></symbol><symbol id="ic-auto" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle style="fill:var(--icon-fill)" stroke="none" cx="12" cy="12" r="8"/><path fill="currentColor" stroke="none" d="M12 4a8 8 0 0 1 0 16z"/><circle fill="none" stroke="currentColor" cx="12" cy="12" r="8"/></symbol><symbol id="ic-moon" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path style="fill:var(--icon-fill)" stroke="none" d="M20 14.2A8 8 0 1 1 9.8 4a6.4 6.4 0 0 0 10.2 10.2z"/><path fill="none" stroke="currentColor" d="M20 14.2A8 8 0 1 1 9.8 4a6.4 6.4 0 0 0 10.2 10.2z"/></symbol><symbol id="ic-sun" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle style="fill:var(--icon-fill)" stroke="none" cx="12" cy="12" r="4.5"/><circle fill="none" stroke="currentColor" cx="12" cy="12" r="4.5"/><path fill="none" stroke="currentColor" d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol><symbol id="ic-search" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle style="fill:var(--icon-fill)" stroke="none" cx="10.5" cy="10.5" r="6.5"/><circle fill="none" stroke="currentColor" cx="10.5" cy="10.5" r="6.5"/><path fill="none" stroke="currentColor" d="M15.5 15.5 20 20"/></symbol><symbol id="ic-sort" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path fill="none" stroke="currentColor" d="M4 7h16M4 12h11M4 17h6"/></symbol><symbol id="ic-week" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path style="fill:var(--icon-fill)" stroke="none" d="M3 8a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v2H3z"/><rect fill="none" stroke="currentColor" x="3" y="5" width="18" height="16" rx="3"/><path fill="none" stroke="currentColor" d="M3 10h18M8 3v4M16 3v4M9 15.5l2 2 4-4"/></symbol><symbol id="ic-group" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><rect style="fill:var(--icon-fill)" stroke="none" x="3" y="4" width="18" height="7" rx="2"/><rect fill="none" stroke="currentColor" x="3" y="4" width="18" height="7" rx="2"/><rect fill="none" stroke="currentColor" x="3" y="13" width="18" height="7" rx="2"/></symbol><symbol id="ic-copy" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><rect style="fill:var(--icon-fill)" stroke="none" x="8" y="8" width="12" height="12" rx="3"/><rect fill="none" stroke="currentColor" x="8" y="8" width="12" height="12" rx="3"/><path fill="none" stroke="currentColor" d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol><symbol id="ic-mic" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><rect style="fill:var(--icon-fill)" stroke="none" x="9" y="3" width="6" height="11" rx="3"/><rect fill="none" stroke="currentColor" x="9" y="3" width="6" height="11" rx="3"/><path fill="none" stroke="currentColor" d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></symbol><symbol id="ic-archive" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><rect style="fill:var(--icon-fill)" stroke="none" x="3" y="4" width="18" height="5" rx="2"/><rect fill="none" stroke="currentColor" x="3" y="4" width="18" height="5" rx="2"/><path fill="none" stroke="currentColor" d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9M10 13h4"/></symbol><symbol id="ic-folder" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path style="fill:var(--icon-fill)" stroke="none" d="M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2h7.5A2.5 2.5 0 0 1 21 9.5v7a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 16.5z"/><path fill="none" stroke="currentColor" d="M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2h7.5A2.5 2.5 0 0 1 21 9.5v7a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 16.5z"/></symbol><symbol id="ic-clock" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle style="fill:var(--icon-fill)" stroke="none" cx="12" cy="12" r="8.5"/><circle fill="none" stroke="currentColor" cx="12" cy="12" r="8.5"/><path fill="none" stroke="currentColor" d="M12 7.5V12l3 2"/></symbol><symbol id="ic-chev-l" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path fill="none" stroke="currentColor" d="M14.5 6 8.5 12l6 6"/></symbol><symbol id="ic-chev-r" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path fill="none" stroke="currentColor" d="M9.5 6l6 6-6 6"/></symbol></defs></svg>
 
 <div class="wrap">
   <header>
@@ -522,10 +497,10 @@ mark { background: var(--primary-container); color: var(--on-primary-container);
       <p class="sub" id="sub">Данные из Google Таблицы «Планировщик задач»</p>
     </div>
     <div class="actions">
-      <button class="btn primary" id="addBtn" type="button" aria-label="Новая задача"><span aria-hidden="true">+</span><span class="lbl"> Задача</span></button>
-      <button class="btn" id="theme" type="button" aria-label="Тема оформления"><span class="ico" aria-hidden="true" id="themeIco">◐</span> <span id="themeTxt">Авто</span></button>
-      <button class="btn" id="refresh" type="button" aria-label="Обновить"><span class="ico" aria-hidden="true">↻</span><span class="lbl"> Обновить</span></button>
-      <a class="btn icon-btn" id="edit" href="https://docs.google.com/spreadsheets/d/1R320oDlMzfjUMxhpg8dA8msA5xYZA-Io2s-T4Ljwvas/edit" target="_blank" rel="noopener" aria-label="Открыть Google Таблицу" title="Открыть Google Таблицу"></a>
+      <button class="btn primary" id="addBtn" type="button" aria-label="Новая задача"><svg class="ic" aria-hidden="true" focusable="false"><use href="#ic-plus"/></svg><span class="lbl">Задача</span></button>
+      <button class="btn" id="theme" type="button" aria-label="Тема оформления"><span class="ico" aria-hidden="true" id="themeIco"><svg class="ic" aria-hidden="true" focusable="false"><use href="#ic-auto"/></svg></span><span id="themeTxt">Авто</span></button>
+      <button class="btn" id="refresh" type="button" aria-label="Обновить"><span class="ico" aria-hidden="true"><svg class="ic" aria-hidden="true" focusable="false"><use href="#ic-refresh"/></svg></span><span class="lbl">Обновить</span></button>
+      <a class="btn icon-btn" id="edit" href="https://docs.google.com/spreadsheets/d/1R320oDlMzfjUMxhpg8dA8msA5xYZA-Io2s-T4Ljwvas/edit" target="_blank" rel="noopener" aria-label="Открыть Google Таблицу" title="Открыть Google Таблицу"><svg class="ic" aria-hidden="true" focusable="false"><use href="#ic-table"/></svg></a>
     </div>
   </header>
 
@@ -578,7 +553,7 @@ mark { background: var(--primary-container); color: var(--on-primary-container);
       <div class="cols" id="cols"></div>
     </div>
     <div class="arch" id="arch" hidden>
-      <span class="arch-ic" aria-hidden="true"></span>
+      <span class="arch-ic" aria-hidden="true"><svg class="ic" aria-hidden="true" focusable="false"><use href="#ic-archive"/></svg></span>
       <p id="archText"></p>
       <div class="arch-act">
         <a class="link" id="archLink" target="_blank" rel="noopener" hidden>Открыть архив</a>
@@ -590,7 +565,7 @@ mark { background: var(--primary-container); color: var(--on-primary-container);
   </section>
 
   <section class="controls" aria-label="Поиск, фильтры и сортировка">
-    <input type="search" class="search" id="q" placeholder="Поиск по задачам" aria-label="Поиск" autocomplete="off">
+    <div class="search-wrap"><span class="search-ic" aria-hidden="true"><svg class="ic" aria-hidden="true" focusable="false"><use href="#ic-search"/></svg></span><input type="search" class="search" id="q" placeholder="Поиск по задачам" aria-label="Поиск" autocomplete="off"></div>
     <div class="tiles" id="filters" role="group" aria-label="Фильтр по состоянию"></div>
     <div class="ctl-row">
       <select id="project" aria-label="Проект"><option value="">Все проекты</option></select>
@@ -598,8 +573,8 @@ mark { background: var(--primary-container); color: var(--on-primary-container);
         <button type="button" class="chip sort-btn" id="sortBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="sortMenu"></button>
         <div class="menu" id="sortMenu" role="menu" aria-label="Сортировка" hidden></div>
       </span>
-      <button type="button" class="chip icon view-btn" id="viewBtn" aria-pressed="false" aria-label="Вид «Неделя»" title="Вид «Неделя»"></button>
-      <button type="button" class="chip grp icon" id="group" aria-pressed="false" aria-label="Группировать по проектам" title="Группировать по проектам"></button>
+      <button type="button" class="chip icon view-btn" id="viewBtn" aria-pressed="false" aria-label="Вид «Неделя»" title="Вид «Неделя»"><svg class="ic" aria-hidden="true" focusable="false"><use href="#ic-week"/></svg></button>
+      <button type="button" class="chip grp icon" id="group" aria-pressed="false" aria-label="Группировать по проектам" title="Группировать по проектам"><svg class="ic" aria-hidden="true" focusable="false"><use href="#ic-group"/></svg></button>
     </div>
     <div class="ctl-row" id="dayRow" hidden></div>
   </section>
@@ -613,6 +588,7 @@ mark { background: var(--primary-container); color: var(--on-primary-container);
 <script>
 {
   const FILE_ID = "1R320oDlMzfjUMxhpg8dA8msA5xYZA-Io2s-T4Ljwvas";
+  const ICON = (name, cls) => '<svg class="ic' + (cls ? " " + cls : "") + '" aria-hidden="true" focusable="false"><use href="#ic-' + name + '"/></svg>';
   const SHEETS = "Google Sheets", DRIVE = "Google Drive";
   const TAB = "'Задачи'";
   const COLS = ["Задача", "Проект", "Срок", "Приоритет", "Статус", "Заметка", "Выполнено", "Часы"];
@@ -815,7 +791,7 @@ mark { background: var(--primary-container); color: var(--on-primary-container);
   function renderSort() {
     const cur = SORTS.find((x) => x.key === state.sort);
     const btn = $("sortBtn"); btn.textContent = "";
-    const ic = document.createElement("i"); ic.className = "sort-ic"; ic.setAttribute("aria-hidden", "true");
+    const ic = document.createElement("span"); ic.className = "sort-ic"; ic.setAttribute("aria-hidden", "true"); ic.innerHTML = ICON("sort");
     const lb = document.createElement("span"); lb.textContent = cur.label;
     const ar = document.createElement("b"); ar.textContent = state.dir === 1 ? "↑" : "↓"; ar.setAttribute("aria-hidden", "true");
     btn.append(ic, lb, ar);
@@ -954,8 +930,8 @@ mark { background: var(--primary-container); color: var(--on-primary-container);
     highlight(title, t["Задача"] || "Без названия");
     // line 1 under the title: project; line 2: priority + status
     const projLine = document.createElement("div"); projLine.className = "proj-line";
-    if (!state.group && t["Проект"]) { const s = document.createElement("span"); s.className = "proj"; highlight(s, t["Проект"]); projLine.append(s); }
-    if (hoursOf(t)) { const h = document.createElement("span"); h.className = "hrs"; h.textContent = "◷ " + fmtH(hoursOf(t)); projLine.append(h); }
+    if (!state.group && t["Проект"]) { const s = document.createElement("span"); s.className = "proj"; s.insertAdjacentHTML("beforeend", ICON("folder", "sm")); const nm = document.createElement("span"); highlight(nm, t["Проект"]); s.append(nm); projLine.append(s); }
+    if (hoursOf(t)) { const h = document.createElement("span"); h.className = "hrs"; h.insertAdjacentHTML("beforeend", ICON("clock", "sm")); const hv = document.createElement("span"); hv.textContent = fmtH(hoursOf(t)); h.append(hv); projLine.append(h); }
     const meta = document.createElement("div"); meta.className = "meta";
     const tag = (txt, cls) => { if (!txt) return; const s = document.createElement("span"); s.className = "tag " + cls; highlight(s, txt); meta.append(s); };
     meta.append(dueChip(t));
@@ -970,7 +946,7 @@ mark { background: var(--primary-container); color: var(--on-primary-container);
     if (t.saving) { const s = document.createElement("span"); s.className = "tag"; s.textContent = "сохраняю…"; meta.append(s); }
 
     const cp = document.createElement("button");
-    cp.type = "button"; cp.className = "copy-btn"; cp.title = "Копировать на завтра";
+    cp.type = "button"; cp.innerHTML = ICON("copy"); cp.className = "copy-btn"; cp.title = "Копировать на завтра";
     cp.setAttribute("aria-label", "Копировать задачу на завтра: " + name);
     cp.disabled = !mcp || !!state.offline;
     cp.addEventListener("click", () => copyTask(t));
@@ -1020,7 +996,9 @@ mark { background: var(--primary-container); color: var(--on-primary-container);
     lbl.textContent = ddmm(a) + " – " + ddmm(end) + (state.weekOff === 0 ? "" : "");
     const mid = document.createElement("div"); mid.className = "week-mid"; mid.append(lbl);
     if (state.weekOff !== 0) mid.append(btn("Эта неделя", "Эта неделя", () => { state.weekOff = 0; renderList(); }, "week-now"));
-    nav.append(btn("‹", "Предыдущая неделя", () => { state.weekOff--; renderList(); }), mid, btn("›", "Следующая неделя", () => { state.weekOff++; renderList(); }));
+    const pv = btn("", "Предыдущая неделя", () => { state.weekOff--; renderList(); }); pv.innerHTML = ICON("chev-l");
+    const nx = btn("", "Следующая неделя", () => { state.weekOff++; renderList(); }); nx.innerHTML = ICON("chev-r");
+    nav.append(pv, mid, nx);
     list.append(nav);
     const today = dayDate(0);
     for (let i = 0; i < 7; i++) {
@@ -1717,7 +1695,7 @@ mark { background: var(--primary-container); color: var(--on-primary-container);
     if (!SR) return;
     f.classList.add("has-mic");
     const b = document.createElement("button");
-    b.type = "button"; b.className = "mic-btn"; b.setAttribute("aria-label", "Голосовой ввод"); b.title = "Голосовой ввод";
+    b.type = "button"; b.innerHTML = ICON("mic"); b.className = "mic-btn"; b.setAttribute("aria-label", "Голосовой ввод"); b.title = "Голосовой ввод";
     wrap.append(b);
     b.addEventListener("click", () => {
       if (micRec && micRec.__btn === b) { micRec.stop(); return; }
@@ -1767,7 +1745,7 @@ mark { background: var(--primary-container); color: var(--on-primary-container);
     const root = document.documentElement;
     if (theme === "auto") root.removeAttribute("data-ui"); else root.setAttribute("data-ui", theme);
     const t = THEMES.find((x) => x[0] === theme);
-    $("themeTxt").textContent = t[1]; $("themeIco").textContent = t[2];
+    $("themeTxt").textContent = t[1]; $("themeIco").innerHTML = '<svg class="ic" aria-hidden="true" focusable="false"><use href="#ic-' + ({ auto: "auto", dark: "moon", light: "sun" })[theme] + '"/></svg>';
     $("theme").setAttribute("aria-label", "Тема: " + t[1] + ". Нажмите, чтобы сменить");
     $("theme").title = "Тема: " + t[1];
     $("theme").dataset.mode = theme;
