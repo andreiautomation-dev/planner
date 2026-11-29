@@ -1,0 +1,1712 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Планировщик задач</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#36618e">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-180.png">
+<script src="adapter.js"></script>
+
+<script>try{var u=localStorage.getItem("planner.theme");if(u==="dark"||u==="light")document.documentElement.setAttribute("data-ui",u)}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wdth,wght@8..144,100..125,400..700&family=Roboto+Mono:wght@400;500&display=swap">
+<style>
+/* VOICE: Android 16/17 app, Material 3 Expressive: friendly, tonal, roomy
+   IDEA: behaves like a native Tasks app on a Pixel: big title, pill buttons, grouped list cards
+   PICTURE: the task list itself as a stack of rounded tonal cards, 14-day due strip above it
+   COLOUR and TYPE: tonal scheme from a steel-blue seed; red/amber/green state containers; Roboto Flex + Roboto Mono
+   LAYOUT: one column; large title, search bar, connected sort buttons, filter chips, list; FAB on phones */
+:root {
+  --primary: #36618e; --on-primary: #ffffff; --primary-container: #d1e4ff; --on-primary-container: #001d36;
+  --secondary-container: #d7e3f7; --on-secondary-container: #101c2b;
+  --surface: #f8f9ff; --sc-low: #f2f3fa; --sc: #eceef4; --sc-high: #e6e8ee; --sc-highest: #e0e2e8;
+  --on-surface: #191c20; --on-variant: #43474e; --outline: #73777f; --outline-variant: #c3c7cf;
+  --inverse-surface: #2e3135; --inverse-on: #eff0f7; --inverse-primary: #a0cafd;
+  --error: #ba1a1a; --error-container: #ffdad6; --on-error-container: #410002;
+  --warn: #7a5900; --warn-container: #ffefc2; --on-warn-container: #261a00;
+  --ok: #2e7d32; --ok-container: #d6f5d1; --on-ok-container: #0f3a14;
+  --f-late: #d0433a; --f-today: #e3a21a; --f-active: #4f86c6; --f-done: #5fb468; --weekend: #e6e8ee;
+  --font-body: "Roboto Flex", Roboto, "Segoe UI", system-ui, sans-serif;
+  --font-mono: "Roboto Mono", ui-monospace, Consolas, monospace;
+  --spring: cubic-bezier(0.42, 1.67, 0.21, 0.9);
+  --shadow: 0 1px 3px rgba(0,0,0,.18), 0 4px 10px rgba(0,0,0,.10);
+  color-scheme: light;
+  padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]):not([data-ui="light"]) {
+    --primary: #a0cafd; --on-primary: #003258; --primary-container: #194975; --on-primary-container: #d1e4ff;
+    --secondary-container: #3b4858; --on-secondary-container: #d7e3f7;
+    --surface: #111418; --sc-low: #191c20; --sc: #1d2024; --sc-high: #282a2f; --sc-highest: #33353a;
+    --on-surface: #e1e2e8; --on-variant: #c3c7cf; --outline: #8d9199; --outline-variant: #43474e;
+    --inverse-surface: #e1e2e8; --inverse-on: #2e3135; --inverse-primary: #36618e;
+    --error: #ffb4ab; --error-container: #6e1a16; --on-error-container: #ffdad6;
+    --warn: #f2c14e; --warn-container: #4a3900; --on-warn-container: #ffe08b;
+    --ok: #8bd88a; --ok-container: #1f4423; --on-ok-container: #c2f0bd;
+    --f-late: #ff7b72; --f-today: #f2c14e; --f-active: #7fb2ea; --f-done: #6cc278; --weekend: #282a2f;
+    --shadow: 0 1px 3px rgba(0,0,0,.5), 0 6px 14px rgba(0,0,0,.35);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"]:not([data-ui="light"]), :root[data-ui="dark"] {
+  --primary: #a0cafd; --on-primary: #003258; --primary-container: #194975; --on-primary-container: #d1e4ff;
+  --secondary-container: #3b4858; --on-secondary-container: #d7e3f7;
+  --surface: #111418; --sc-low: #191c20; --sc: #1d2024; --sc-high: #282a2f; --sc-highest: #33353a;
+  --on-surface: #e1e2e8; --on-variant: #c3c7cf; --outline: #8d9199; --outline-variant: #43474e;
+  --inverse-surface: #e1e2e8; --inverse-on: #2e3135; --inverse-primary: #36618e;
+  --error: #ffb4ab; --error-container: #6e1a16; --on-error-container: #ffdad6;
+  --warn: #f2c14e; --warn-container: #4a3900; --on-warn-container: #ffe08b;
+  --ok: #8bd88a; --ok-container: #1f4423; --on-ok-container: #c2f0bd;
+  --f-late: #ff7b72; --f-today: #f2c14e; --f-active: #7fb2ea; --f-done: #6cc278; --weekend: #282a2f;
+  --shadow: 0 1px 3px rgba(0,0,0,.5), 0 6px 14px rgba(0,0,0,.35);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--surface); color: var(--on-surface); font-family: var(--font-body); font-size: 16px; line-height: 1.45; overflow-x: clip; }
+.wrap {
+  max-width: 880px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 28px 120px; display: flex; flex-direction: column; gap: 16px;
+}
+
+/* large top app bar */
+header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; padding: 8px 4px 4px; }
+h1 { margin: 0; font-size: clamp(2rem, 6vw, 2.75rem); line-height: 1.1; font-weight: 600; font-stretch: 105%; letter-spacing: -0.015em; text-wrap: balance; }
+.sub { margin: 6px 0 0; color: var(--on-variant); font-size: 0.875rem; }
+.sub .mono { font-family: var(--font-mono); font-size: 0.82rem; }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+/* buttons: pill shape, squash on press */
+.btn {
+  font: inherit; font-size: 0.875rem; font-weight: 500; letter-spacing: 0.01em; min-height: 40px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 10px 20px; border-radius: 999px; cursor: pointer; text-decoration: none; border: 0;
+  background: var(--secondary-container); color: var(--on-secondary-container);
+  transition: transform .35s var(--spring), border-radius .35s var(--spring), background-color .2s;
+}
+.btn.primary { background: var(--primary); color: var(--on-primary); }
+.btn:hover { filter: brightness(0.97); }
+.btn:active { transform: scale(0.95); border-radius: 14px; }
+.btn[disabled] { opacity: 0.5; cursor: default; transform: none; }
+#theme { width: 48px; height: 48px; padding: 0; }
+#theme .ico { display: none; }
+#theme::before { content: ""; width: 24px; height: 24px; background: currentColor; -webkit-mask: var(--ic) center / contain no-repeat; mask: var(--ic) center / contain no-repeat; }
+#theme { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 22q-2.075 0-3.9-.788t-3.175-2.137T2.788 15.9 2 12t.788-3.9 2.137-3.175T8.1 2.788 12 2t3.9.788 3.175 2.137T21.213 8.1 22 12t-.788 3.9-2.137 3.175-3.175 2.138T12 22m1-2.075q2.975-.375 4.988-2.613T20 12t-2.013-5.312T13 4.075z'/%3E%3C/svg%3E"); }
+#theme[data-mode="dark"] { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21q-3.75 0-6.375-2.625T3 12t2.625-6.375T12 3q.35 0 .688.025t.662.075q-1.025.725-1.638 1.888T11.1 7.5q0 2.25 1.575 3.825T16.5 12.9q1.375 0 2.525-.613T20.9 10.65q.05.325.075.662T21 12q0 3.75-2.625 6.375T12 21'/%3E%3C/svg%3E"); }
+#theme[data-mode="light"] { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 17a5 5 0 1 1 0-10 5 5 0 0 1 0 10M11 1h2v3h-2zm0 19h2v3h-2zM3.5 4.9l1.4-1.4 2.1 2.1-1.4 1.4zm13.1 13.1 1.4-1.4 2.1 2.1-1.4 1.4zM1 11h3v2H1zm19 0h3v2h-3zM3.5 19.1l2.1-2.1 1.4 1.4-2.1 2.1zM16.6 6l2.1-2.1 1.4 1.4-2.1 2.1z'/%3E%3C/svg%3E"); }
+#themeTxt { display: none; }
+:is(.btn, .chip, select, input, textarea, .check, .col, .fab):focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+
+/* add form: dialog-like card */
+/* task form: a dialog over the page (bottom sheet on phones), so it opens in place wherever the list is scrolled */
+.scrim { position: fixed; inset: 0; z-index: 40; background: rgba(0, 0, 0, 0.38); }
+.add {
+  position: fixed; z-index: 41; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  width: min(600px, calc(100vw - 32px)); max-height: calc(100% - 48px); overflow-y: auto; overscroll-behavior: contain;
+  background: var(--sc-high); border-radius: 28px; padding: 20px 20px 16px; box-shadow: var(--shadow);
+}
+.add.anchored { position: absolute; transform: none; left: 50%; translate: -50% 0; bottom: auto; max-height: none; overflow: visible; border-radius: 28px; }
+.toast.anchored { position: absolute; bottom: auto; }
+.add .form-actions { position: sticky; bottom: -16px; background: var(--sc-high); padding-bottom: 16px; margin-bottom: -16px; }
+body.modal { overflow: hidden; }
+.add h2 { margin: 0 0 14px; font-size: 1.375rem; font-weight: 500; }
+.grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 12px; }
+.grid label { display: flex; flex-direction: column; gap: 6px; font-size: 0.78rem; font-weight: 500; color: var(--on-variant); min-width: 0; }
+.grid .w2 { grid-column: span 2; } .grid .w4 { grid-column: 1 / -1; }
+input[type=text], input[type=date], textarea, select {
+  font: inherit; font-size: 16px; color: var(--on-surface); background: var(--surface);
+  border: 1px solid var(--outline); border-radius: 12px; padding: 12px 14px; min-height: 52px; width: 100%; min-width: 0;
+}
+input[type=text]:focus, input[type=date]:focus, textarea:focus, select:focus { border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); outline: none; }
+textarea { resize: vertical; min-height: 72px; }
+.quick { display: flex; gap: 6px; margin-top: 2px; flex-wrap: wrap; }
+.quick button { font: inherit; font-size: 0.8rem; font-weight: 500; min-height: 32px; padding: 4px 12px; border-radius: 8px; border: 1px solid var(--outline-variant); background: transparent; color: var(--on-variant); cursor: pointer; }
+.quick button:active { background: var(--secondary-container); }
+.form-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; flex-wrap: wrap; }
+.form-actions .btn:not(.primary) { background: transparent; color: var(--primary); }
+.err-text { color: var(--error); font-size: 0.85rem; margin: 10px 0 0; }
+
+/* search bar */
+.search {
+  font: inherit; font-size: 16px; width: 100%; min-height: 56px; border: 0; border-radius: 999px;
+  padding: 0 20px 0 52px; background: var(--sc-high); color: var(--on-surface);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%2373777f'%3E%3Cpath d='M15.5 14h-.79l-.28-.27A6.5 6.5 0 1 0 9.5 16a6.47 6.47 0 0 0 4.23-1.57l.27.28v.79l5 5L20.49 19zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: 18px center; background-size: 22px;
+}
+.search::placeholder { color: var(--on-variant); }
+
+/* sort: one compact chip that opens a Material menu */
+.menu-wrap { flex: 0 0 auto; }
+.ctl-row { position: relative; }
+.sort-btn { min-height: 44px; gap: 6px; }
+.sort-btn b { font-family: var(--font-mono); font-weight: 500; }
+.sort-ic, .chip.grp.icon::before {
+  content: ""; width: 18px; height: 18px; background: currentColor; flex: 0 0 auto;
+  -webkit-mask: var(--ic) center / contain no-repeat; mask: var(--ic) center / contain no-repeat;
+}
+.sort-ic { display: inline-block; --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 18v-2h6v2zm0-5v-2h12v2zm0-5V6h18v2z'/%3E%3C/svg%3E"); }
+.chip.grp.icon[aria-pressed="true"] { background: var(--primary); color: var(--on-primary); border-color: transparent; }
+.chip.grp.icon { width: 44px; min-height: 44px; padding: 0; justify-content: center; }
+.chip.grp.icon::before { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 5h18v4H3zm0 5h18v4H3zm0 5h18v4H3z' opacity='.9'/%3E%3C/svg%3E"); }
+.chip.grp.icon[aria-pressed="true"]::before { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 5h18v4H3zm0 5h18v4H3zm0 5h18v4H3z'/%3E%3C/svg%3E"); }
+.menu {
+  position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; width: min(280px, 100%);
+  background: var(--sc-high); color: var(--on-surface); border-radius: 16px; padding: 6px; box-shadow: var(--shadow);
+  display: flex; flex-direction: column;
+}
+.mh { font-size: 0.72rem; font-weight: 600; color: var(--on-variant); padding: 8px 12px 4px; }
+.mi {
+  font: inherit; font-size: 0.875rem; text-align: left; border: 0; background: transparent; color: inherit; cursor: pointer;
+  display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 6px 12px; border-radius: 10px;
+}
+.mi i { font-style: normal; width: 14px; color: var(--primary); font-weight: 700; }
+.mi small { display: block; font-size: 0.72rem; color: var(--on-variant); }
+.mi:hover, .mi:focus-visible { background: color-mix(in srgb, var(--on-surface) 8%, transparent); outline: none; }
+.mi[aria-checked="true"] { background: var(--secondary-container); color: var(--on-secondary-container); }
+.mf { font-size: 0.72rem; color: var(--on-variant); padding: 6px 12px 4px; border-top: 1px solid var(--outline-variant); margin-top: 4px; }
+
+/* controls card: search, state tiles, project + grouping, sort */
+.controls { background: var(--sc-low); border-radius: 28px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.controls .search { background-color: var(--sc-high); }
+.tiles { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 3px; }
+.tile {
+  font: inherit; border: 0; cursor: pointer; min-width: 0; min-height: 60px; padding: 8px 2px 7px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  background: var(--sc-high); color: var(--on-variant); border-radius: 8px;
+  transition: border-radius .4s var(--spring), background-color .2s, transform .35s var(--spring);
+}
+.tile:first-child { border-radius: 20px 8px 8px 20px; } .tile:last-child { border-radius: 8px 20px 20px 8px; }
+.tile:active { transform: scale(0.95); }
+.tile b { font-family: var(--font-mono); font-size: 1.25rem; font-weight: 500; line-height: 1.1; color: var(--on-surface); font-variant-numeric: tabular-nums; }
+.tile span { font-size: 0.7rem; letter-spacing: -0.01em; font-weight: 500; font-stretch: 80%; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tile i { font-style: normal; } .tile .tn { display: none; }
+@media (max-width: 600px) { .tile .tw { display: none; } .tile .tn { display: inline; } }
+.tile.late b { color: var(--f-late); } .tile.today b { color: var(--warn); } .tile.done b { color: var(--ok); }
+.tile[aria-pressed="true"] { background: var(--primary); color: var(--on-primary); border-radius: 20px; }
+.tile[aria-pressed="true"] b { color: var(--on-primary); }
+.ctl-row { display: flex; gap: 8px; align-items: center; min-width: 0; }
+.ctl-row #project { flex: 1 1 auto; margin: 0; min-width: 0; min-height: 44px; border-radius: 12px; background-color: var(--surface); }
+.ctl-row .chip { min-height: 44px; flex: 0 0 auto; }
+.chip.dayf { white-space: normal; text-align: left; min-height: 40px; }
+
+/* filter chips */
+.filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.chip {
+  font: inherit; font-size: 0.875rem; font-weight: 500; cursor: pointer; min-height: 36px;
+  padding: 6px 14px; border-radius: 8px; white-space: nowrap;
+  border: 1px solid var(--outline-variant); background: transparent; color: var(--on-variant);
+  display: inline-flex; gap: 6px; align-items: center;
+  transition: background-color .2s, border-radius .4s var(--spring);
+}
+.chip b { font-family: var(--font-mono); font-weight: 500; font-variant-numeric: tabular-nums; }
+.chip[aria-pressed="true"] { background: var(--secondary-container); color: var(--on-secondary-container); border-color: transparent; border-radius: 12px; }
+.chip[aria-pressed="true"]::before { content: "✓"; font-size: 0.85rem; }
+.chip.late b { color: var(--error); } .chip.today b { color: var(--warn); }
+.chip.dayf { background: var(--primary-container); color: var(--on-primary-container); border-color: transparent; }
+#project { margin-left: auto; width: auto; min-height: 36px; padding: 6px 12px; border-radius: 8px; font-size: 0.875rem; border-color: var(--outline-variant); background-color: transparent; }
+
+.notice { background: var(--sc-high); border-radius: 20px; padding: 14px 18px; display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; }
+.notice p { margin: 0; flex: 1 1 260px; min-width: 0; }
+.notice.warn { background: var(--warn-container); color: var(--on-warn-container); }
+.notice.err { background: var(--error-container); color: var(--on-error-container); }
+
+/* list: grouped tonal cards, big outer corners like Android settings */
+.list { display: flex; flex-direction: column; gap: 3px; }
+.group-h { display: flex; justify-content: space-between; padding: 14px 20px 6px; font-size: 0.875rem; font-weight: 600; color: var(--primary); }
+.task {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; align-items: start;
+  padding: 14px 18px 14px 12px; background: var(--sc); border-radius: 6px;
+  transition: background-color .25s, transform .35s var(--spring);
+}
+.list > .task:first-child, .group-h + .task { border-top-left-radius: 24px; border-top-right-radius: 24px; }
+.list > .task:last-child, .task:has(+ .group-h) { border-bottom-left-radius: 24px; border-bottom-right-radius: 24px; }
+.task.late { background: var(--error-container); color: var(--on-error-container); }
+.task.today { background: var(--warn-container); color: var(--on-warn-container); }
+.task.done { background: var(--ok-container); color: var(--on-ok-container); }
+.task.done .title { text-decoration: line-through; text-decoration-thickness: 1.5px; opacity: 0.8; }
+.task.done .note, .task.done .due { opacity: 0.75; }
+.task.failed { background: var(--sc-high); color: var(--on-variant); }
+.task.failed .title { text-decoration: line-through; text-decoration-color: var(--error); text-decoration-thickness: 1.5px; }
+.tile.failed b { color: var(--error); }
+.seg.failed, .sw.failed, .bs.failed { background: var(--outline); }
+.task.saving { opacity: 0.6; }
+.checks { grid-row: span 4; display: flex; flex-direction: column; align-items: center; gap: 2px; margin: -8px -4px 0 -4px; }
+.check {
+  width: 44px; height: 42px; padding: 0; border: 0; background: transparent; cursor: pointer;
+  display: grid; place-items: center; border-radius: 50%; color: var(--on-primary);
+}
+.check::before {
+  content: ""; grid-area: 1 / 1; width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--outline);
+  transition: border-radius .45s var(--spring), background-color .2s, transform .35s var(--spring);
+}
+.check::after { content: ""; grid-area: 1 / 1; }
+.check:active::before { transform: scale(0.85); }
+.check[aria-checked="true"]::before { background: var(--ok); border-color: var(--ok); border-radius: 9px; }
+.check.ok[aria-checked="true"]::after { content: "✓"; color: var(--ok-container); font-weight: 700; }
+.check.fail::before { width: 22px; height: 22px; border-style: dashed; border-color: var(--outline-variant); }
+.check.fail::after { content: "✕"; color: var(--outline); font-size: 11px !important; font-weight: 700; }
+.check.fail[aria-checked="true"]::before { background: var(--error); border: 2px solid var(--error); border-radius: 8px; }
+.check.fail[aria-checked="true"]::after { color: var(--surface); font-size: 13px !important; }
+.task.late .check.ok::before { border-color: var(--error); }
+.check[disabled] { cursor: progress; }
+.check { font-size: 0; } .check::after { font-size: 16px; }
+.task { position: relative; }
+.copy-btn {
+  position: absolute; top: 4px; right: 4px; width: 40px; height: 40px; border: 0; border-radius: 50%; cursor: pointer;
+  background: transparent; display: grid; place-items: center; color: inherit; opacity: 0.55;
+  transition: opacity .2s, background-color .2s, transform .35s var(--spring);
+}
+.copy-btn::before {
+  content: ""; width: 18px; height: 18px; background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 18q-.825 0-1.412-.587T7 16V4q0-.825.588-1.412T9 2h9q.825 0 1.413.588T20 4v12q0 .825-.587 1.413T18 18zm0-2h9V4H9zm-4 6q-.825 0-1.412-.587T3 20V6h2v14h11v2z'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 18q-.825 0-1.412-.587T7 16V4q0-.825.588-1.412T9 2h9q.825 0 1.413.588T20 4v12q0 .825-.587 1.413T18 18zm0-2h9V4H9zm-4 6q-.825 0-1.412-.587T3 20V6h2v14h11v2z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.copy-btn:hover, .copy-btn:focus-visible { opacity: 1; background: color-mix(in srgb, currentColor 10%, transparent); }
+.copy-btn:active { transform: scale(0.88); }
+.copy-btn[disabled] { display: none; }
+.task.tappable { cursor: pointer; }
+.task.tappable:active { transform: scale(0.99); }
+.title.editable { cursor: pointer; border-radius: 6px; }
+.title.editable:hover { text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); text-underline-offset: 3px; }
+.title.editable:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+.title { padding-right: 30px; font-weight: 500; font-size: 0.9375rem; line-height: 1.35; min-width: 0; overflow-wrap: anywhere; padding-top: 2px; }
+.due { text-align: right; font-family: var(--font-mono); font-size: 0.82rem; font-variant-numeric: tabular-nums; white-space: nowrap; padding-top: 3px; }
+.rel { display: block; font-family: var(--font-body); font-size: 0.75rem; opacity: 0.8; }
+.task.late .rel { color: var(--error); font-weight: 600; opacity: 1; }
+.task.today .rel { color: var(--warn); font-weight: 600; opacity: 1; }
+.proj-line { grid-column: 2 / -1; font-size: 0.68rem; letter-spacing: 0.01em; font-weight: 500; color: inherit; opacity: 0.75; margin-top: -2px; overflow-wrap: anywhere; }
+.proj-line .proj::before { content: "▤ "; opacity: 0.7; }
+.proj-line { display: flex; flex-wrap: wrap; gap: 2px 12px; }
+.proj-line .hrs { font-variant-numeric: tabular-nums; }
+.due-chip { display: inline-flex; align-items: baseline; gap: 5px; white-space: nowrap; flex: 0 0 auto; }
+.due-chip b { font-family: var(--font-mono); font-weight: 500; font-variant-numeric: tabular-nums; }
+.due-chip .rl { font-weight: 600; }
+.task.late .due-chip { background: var(--error); color: var(--surface); }
+.task.today .due-chip { background: var(--f-today); color: #261a00; }
+.late-done { font-weight: 700; color: var(--error); }
+.meta { gap: 5px; }
+.meta .tag { flex: 0 0 auto; white-space: nowrap; font-size: 0.7rem; padding: 3px 7px; }
+.meta .st-sel { flex: 0 1 auto; min-width: 0; }
+.meta { grid-column: 2 / -1; display: flex; flex-wrap: nowrap; gap: 6px; font-size: 0.75rem; align-items: center; }
+.tag { padding: 3px 10px; border-radius: 8px; background: color-mix(in srgb, var(--on-surface) 7%, transparent); color: inherit; font-weight: 500; }
+.tag.p-high { background: var(--error); color: var(--surface); }
+.st-sel {
+  -webkit-appearance: none; appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%2373777f' d='M7 10l5 5 5-5z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 3px center; background-size: 16px;
+  width: auto; min-height: 26px; padding: 2px 20px 2px 8px; font-size: 0.7rem; font-weight: 500; border-radius: 8px;
+  border: 1px solid color-mix(in srgb, currentColor 35%, transparent); background-color: transparent; color: inherit;
+}
+.note { grid-column: 2 / -1; margin: 0; font-size: 0.875rem; opacity: 0.8; overflow-wrap: anywhere; }
+mark { background: var(--primary-container); color: var(--on-primary-container); border-radius: 4px; padding: 0 2px; }
+.empty { padding: 36px 16px; text-align: center; color: var(--on-variant); background: var(--sc-low); border-radius: 24px; }
+
+/* summary card */
+.viz { position: relative; background: var(--sc-low); border-radius: 28px; padding: 18px 20px 16px; display: flex; flex-direction: column; gap: 12px; }
+.viz h2 { margin: 0; font-size: 1rem; font-weight: 500; color: var(--on-variant); }
+.viz-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 28px; }
+.big { font-size: 1rem; font-weight: 600; white-space: nowrap; }
+.big .mono { font-family: inherit; font-variant-numeric: tabular-nums; }
+.stack { display: flex; gap: 4px; height: 12px; }
+.seg { min-width: 8px; height: 100%; border-radius: 999px; }
+.seg.late, .bar.late, .sw.late { background: var(--f-late); }
+.seg.today, .bar.today, .sw.today { background: var(--f-today); }
+.seg.active, .bar.active, .sw.active { background: var(--f-active); }
+.seg.done, .sw.done { background: var(--f-done); }
+.keys { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; font-size: 0.8rem; color: var(--on-variant); }
+.keys > span { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 10px; background: var(--sc); min-width: 0; }
+.keys .kl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.keys b { color: var(--on-surface); font-family: var(--font-mono); font-weight: 500; font-variant-numeric: tabular-nums; }
+.sw { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.stat { background: var(--sc); border-radius: 16px; padding: 10px 12px; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.stat .pct { font-family: var(--font-mono); font-size: 1.5rem; font-weight: 500; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.stat .pct small { font-size: 0.8rem; margin-left: 2px; color: var(--on-variant); }
+.stat.ok .pct { color: var(--ok); } .stat.bad .pct { color: var(--error); }
+.stat .sl { font-size: 0.8rem; font-weight: 600; }
+.stat .meter { height: 4px; border-radius: 999px; background: color-mix(in srgb, var(--on-surface) 10%, transparent); overflow: hidden; margin: 2px 0; }
+.stat .meter i { display: block; height: 100%; border-radius: 999px; background: var(--ok); }
+.stat.bad .meter i { background: var(--error); }
+.stat .sd { font-size: 0.7rem; color: var(--on-variant); line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+@media (max-width: 600px) {
+  .stats { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .keys { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
+.hours { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.hcell { background: var(--sc); border-radius: 12px; padding: 8px 12px; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; min-width: 0; font-size: 0.78rem; color: var(--on-variant); }
+.hcell span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hcell b { color: var(--on-surface); font-variant-numeric: tabular-nums; white-space: nowrap; font-weight: 600; }
+.ptab { display: flex; flex-direction: column; gap: 2px; }
+.pr {
+  display: grid; grid-template-columns: minmax(0, 1fr) 44px minmax(72px, 1.1fr) 46px 58px; gap: 8px; align-items: center;
+  font: inherit; font-size: 0.8rem; text-align: left; color: var(--on-surface); background: var(--sc); border: 0; border-radius: 6px; padding: 8px 12px; min-height: 40px; cursor: pointer;
+}
+.pr.noh { grid-template-columns: minmax(0, 1fr) 44px minmax(72px, 1.1fr) 46px; }
+.pr.noh > :nth-child(5) { display: none; }
+.pr:nth-child(2) { border-top-left-radius: 16px; border-top-right-radius: 16px; }
+.pr:last-child { border-bottom-left-radius: 16px; border-bottom-right-radius: 16px; }
+.pr.on { background: var(--secondary-container); color: var(--on-secondary-container); }
+.ph { background: transparent; cursor: default; font-size: 0.7rem; font-weight: 600; color: var(--on-variant); padding-block: 2px; min-height: 0; }
+.ph > :nth-child(n+2) { text-align: right; } .ph > :nth-child(3) { text-align: left; }
+.pn { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+.pr .num { text-align: right; font-variant-numeric: tabular-nums; }
+.pr .num.bad { color: var(--error); font-weight: 600; }
+.pp { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.pp b { font-weight: 500; font-variant-numeric: tabular-nums; width: 34px; text-align: right; flex: 0 0 auto; }
+.pm { flex: 1 1 auto; height: 4px; border-radius: 999px; background: color-mix(in srgb, var(--on-surface) 10%, transparent); overflow: hidden; }
+.pm i { display: block; height: 100%; background: var(--ok); border-radius: 999px; }
+@media (max-width: 600px) {
+  .hours { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr); }
+  .hcell { flex-direction: column; gap: 0; padding: 6px 10px; }
+  .pr { grid-template-columns: minmax(0, 1fr) 36px 44px 40px 46px; gap: 6px; padding: 8px 10px; font-size: 0.75rem; }
+  .pr.noh { grid-template-columns: minmax(0, 1fr) 36px 44px 40px; }
+  .ph { font-size: 0.64rem; }
+  .pn { white-space: normal; overflow-wrap: anywhere; line-height: 1.25; }
+  .pr { gap: 4px; grid-template-columns: minmax(0, 1fr) 32px 40px 36px 44px; }
+  .pr.noh { grid-template-columns: minmax(0, 1fr) 32px 40px 36px; }
+  .ph > :nth-child(3) { text-align: right; }
+  .pp .pm { display: none; } .pp { justify-content: flex-end; }
+}
+.cols-wrap { border-top: 1px solid var(--outline-variant); padding-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+.cols-title { font-size: 0.8rem; color: var(--on-variant); }
+.sm { display: none; }
+.cols { display: grid; grid-template-columns: repeat(16, minmax(0, 1fr)); gap: 3px; }
+.col.past .xl b { color: var(--on-variant); font-weight: 400; }
+.col.is-today { position: relative; }
+.col.is-today .plot { box-shadow: inset 0 0 0 1.5px var(--primary); }
+.bar { display: flex; flex-direction: column; overflow: hidden; gap: 1px; }
+.bs { display: block; min-height: 3px; }
+.bs.late { background: var(--f-late); } .bs.today { background: var(--f-today); } .bs.active { background: var(--f-active); } .bs.done { background: var(--f-done); }
+.col { font: inherit; border: 0; background: transparent; color: var(--on-surface); cursor: pointer; padding: 0; display: flex; flex-direction: column; gap: 4px; border-radius: 10px; min-width: 0; }
+.plot { height: 84px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; border-radius: 10px; background: transparent; transition: background-color .2s; }
+.col.mon { position: relative; }
+.col.mon::before { content: ""; position: absolute; left: -2px; top: 0; bottom: 0; width: 1px; background: var(--outline-variant); }
+.cols.narrow { gap: 1px; }
+.cols.narrow .xl { font-size: 0.54rem; letter-spacing: -0.03em; overflow: visible; }
+.cols.narrow .xl b { font-family: var(--font-body); font-size: 0.64rem; font-weight: 600; letter-spacing: -0.04em; }
+.cols.narrow #col-earlier .xl, .cols.narrow #col-later .xl { font-size: 0; }
+.cols.narrow #col-earlier .xl b, .cols.narrow #col-later .xl b { font-size: 0.7rem; }
+.cols.narrow .val { font-size: 0.58rem; }
+.cols.narrow .bar { width: min(10px, 80%); }
+.cols.narrow .col.is-today .xl b { width: 100%; max-width: 20px; }
+.col.we .plot { background: color-mix(in srgb, var(--on-surface) 3.5%, transparent); }
+.col.we .xl, .col.we .xl b { color: var(--error); }
+.col.we.past .xl, .col.we.past .xl b { color: color-mix(in srgb, var(--error) 65%, transparent); }
+.col:hover .plot { background: var(--sc-high); }
+.col[aria-pressed="true"] .plot { background: var(--primary-container); }
+.val { font-family: var(--font-mono); font-size: 0.7rem; line-height: 1; margin-bottom: 4px; font-variant-numeric: tabular-nums; }
+.bar { width: min(14px, 70%); border-radius: 999px; margin-bottom: 4px; }
+.xl { text-align: center; font-size: 0.68rem; color: var(--on-variant); line-height: 1.15; white-space: nowrap; overflow: hidden; }
+.xl b { display: block; height: 18px; line-height: 18px; margin: 0 auto 1px; font-family: var(--font-mono); font-weight: 500; color: var(--on-surface); font-size: 0.74rem; }
+.col.is-today .xl b, .col.we.is-today .xl b { color: var(--surface); background: var(--primary); border-radius: 999px; width: 22px; }
+.tip { position: absolute; z-index: 5; pointer-events: none; max-width: 260px; background: var(--inverse-surface); color: var(--inverse-on); font-size: 0.78rem; line-height: 1.35; padding: 8px 12px; border-radius: 12px; box-shadow: var(--shadow); }
+.tip strong { display: block; font-weight: 600; margin-bottom: 2px; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 0.8rem; color: var(--on-variant); padding-left: 4px; }
+.legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; background: var(--c); }
+
+/* archive strip inside the summary card */
+.arch { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; border-top: 1px solid var(--outline-variant); padding-top: 12px; }
+.arch p { margin: 0; flex: 1 1 180px; font-size: 0.85rem; color: var(--on-variant); min-width: 0; }
+.arch-ic { width: 20px; height: 20px; background: var(--on-variant); flex: 0 0 auto;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M20.54 5.23 19.15 3.55A1.45 1.45 0 0 0 18 3H6c-.47 0-.88.21-1.16.55L3.46 5.23C3.17 5.57 3 6.02 3 6.5V19c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6.5c0-.48-.17-.93-.46-1.27M12 17.5 6.5 12H10v-2h4v2h3.5zM5.12 5l.81-1h12l.94 1z'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M20.54 5.23 19.15 3.55A1.45 1.45 0 0 0 18 3H6c-.47 0-.88.21-1.16.55L3.46 5.23C3.17 5.57 3 6.02 3 6.5V19c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6.5c0-.48-.17-.93-.46-1.27M12 17.5 6.5 12H10v-2h4v2h3.5zM5.12 5l.81-1h12l.94 1z'/%3E%3C/svg%3E") center / contain no-repeat; }
+.arch-act { display: flex; gap: 8px; align-items: center; margin-left: auto; }
+.arch .link { color: var(--primary); font-size: 0.85rem; font-weight: 500; text-decoration: none; padding: 8px 4px; }
+#archNo { background: transparent; color: var(--primary); }
+
+/* snackbar with a light blur, as in Android 17 system surfaces */
+.toast {
+  position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(20px + env(safe-area-inset-bottom, 0px)); z-index: 20;
+  background: color-mix(in srgb, var(--inverse-surface) 92%, transparent); color: var(--inverse-on);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  border-radius: 14px; padding: 6px 6px 6px 18px; min-height: 52px;
+  display: flex; align-items: center; gap: 12px; font-size: 0.875rem; box-shadow: var(--shadow); max-width: calc(100vw - 32px);
+}
+.toast button { font: inherit; font-weight: 600; background: transparent; color: var(--inverse-primary); border: 0; padding: 10px 14px; border-radius: 999px; cursor: pointer; min-height: 44px; }
+
+/* FAB: rounded square, primary container */
+.fab { display: none; }
+@media (max-width: 600px) {
+  .wrap { padding-top: 20px; }
+  header { padding-inline: 2px; }
+  .actions { width: 100%; }
+  #addBtn, #refresh { flex: 0 0 48px !important; width: 48px; height: 48px; padding: 0; font-size: 1.35rem; }
+  #addBtn { order: 9; }
+  .actions .lbl { display: none; }
+  .fab {
+    display: grid; place-items: center; position: fixed; z-index: 15; right: max(16px, env(safe-area-inset-right, 0px));
+    bottom: calc(20px + env(safe-area-inset-bottom, 0px)); width: 72px; height: 72px; border-radius: 22px;
+    border: 0; background: var(--primary-container); color: var(--on-primary-container); font-size: 32px; line-height: 1;
+    box-shadow: var(--shadow); cursor: pointer; transition: transform .35s var(--spring), border-radius .4s var(--spring);
+  }
+  .fab:active { transform: scale(0.92); border-radius: 36px; }
+  .toast { bottom: calc(104px + env(safe-area-inset-bottom, 0px)); }
+  .add {
+    left: 0; right: 0; top: auto; bottom: 0; transform: none; width: auto; max-height: calc(100% - 24px);
+    border-radius: 28px 28px 0 0; padding: 10px 16px calc(14px + env(safe-area-inset-bottom, 0px));
+  }
+  .add.anchored { left: 8px; right: 8px; translate: none; width: auto; border-radius: 24px; padding-bottom: 14px; }
+  .add::before { content: ""; display: block; width: 32px; height: 4px; border-radius: 2px; background: var(--outline-variant); margin: 0 auto 12px; }
+  .grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .grid .w2 { grid-column: 1 / -1; }
+  .controls { border-radius: 24px; padding: 10px; }
+  .task { padding: 12px 14px 12px 8px; gap: 4px 10px; }
+  .due { font-size: 0.76rem; }
+  .title { font-size: 0.875rem; }
+  .note { font-size: 0.8125rem; }
+  .actions { flex-wrap: nowrap; }
+  .actions .btn:not(#theme) { flex: 1 1 0; min-width: 0; padding-inline: 12px; white-space: nowrap; }
+  .lg { display: none; } .sm { display: inline; }
+  .viz { border-radius: 24px; padding: 16px; }
+  .xl { font-size: 0.6rem; } .xl b { font-size: 0.66rem; }
+  .col.is-today .xl b { width: 18px; }
+  .val { font-size: 0.62rem; }
+}
+.sm2 { display: none; }
+@media (max-width: 390px) {
+  .lg2 { display: none; } .sm2 { display: inline; }
+  .sort-ic { display: none; } .sort-btn { padding-inline: 12px; }
+  .col.is-today .xl b { width: min(18px, 100%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .btn.loading .ico { display: inline-block; animation: spin 0.9s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+}
+</style></head><body>
+
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Планировщик задач</h1>
+      <p class="sub" id="sub">Данные из Google Таблицы «Планировщик задач»</p>
+    </div>
+    <div class="actions">
+      <button class="btn primary" id="addBtn" type="button" aria-label="Новая задача"><span aria-hidden="true">+</span><span class="lbl"> Задача</span></button>
+      <button class="btn" id="theme" type="button" aria-label="Тема оформления"><span class="ico" aria-hidden="true" id="themeIco">◐</span> <span id="themeTxt">Авто</span></button>
+      <button class="btn" id="refresh" type="button" aria-label="Обновить"><span class="ico" aria-hidden="true">↻</span><span class="lbl"> Обновить</span></button>
+      <a class="btn" id="edit" href="https://docs.google.com/spreadsheets/d/1R320oDlMzfjUMxhpg8dA8msA5xYZA-Io2s-T4Ljwvas/edit" target="_blank" rel="noopener"><span class="lg">Открыть таблицу</span><span class="sm">Таблица</span></a>
+    </div>
+  </header>
+
+  <div id="notice" hidden></div>
+
+  <div class="scrim" id="scrim" hidden></div>
+  <form class="add" id="addForm" role="dialog" aria-modal="true" aria-labelledby="formTitle" hidden novalidate>
+    <h2 id="formTitle">Новая задача</h2>
+    <div class="grid">
+      <label class="w4">Задача
+        <input type="text" id="fTitle" autocomplete="off" required maxlength="300">
+      </label>
+      <label class="w2">Проект
+        <select id="fProjSel"></select>
+        <input type="text" id="fProj" autocomplete="off" maxlength="120" placeholder="Название нового проекта" hidden>
+      </label>
+      <label class="w2">Срок
+        <input type="date" id="fDue">
+        <span class="quick"><button type="button" data-d="0">Сегодня</button><button type="button" data-d="1">Завтра</button><button type="button" data-d="7">Через неделю</button></span>
+      </label>
+      <label>Приоритет
+        <select id="fPrio"><option>Высокий</option><option selected>Средний</option><option>Низкий</option></select>
+      </label>
+      <label>Статус
+        <select id="fStatus"></select>
+      </label>
+      <label class="w2">Часы
+        <input type="text" id="fHours" inputmode="decimal" autocomplete="off" placeholder="напр. 1,5" maxlength="8">
+      </label>
+      <label class="w4">Заметка
+        <textarea id="fNote" rows="2" maxlength="1000"></textarea>
+      </label>
+    </div>
+    <p class="err-text" id="fErr" hidden></p>
+    <div class="form-actions">
+      <button class="btn" type="button" id="fCancel">Отмена</button>
+      <button class="btn primary" type="submit" id="fSave">Добавить в таблицу</button>
+    </div>
+  </form>
+
+  <section class="viz" id="viz" aria-label="Сводка по задачам" hidden>
+    <div class="viz-row"><h2>Сводка</h2><div class="big" id="progress"></div></div>
+    <div class="stack" id="stack" role="img"></div>
+    <div class="keys" id="keys"></div>
+    <div class="stats" id="stats"></div>
+    <div class="hours" id="hoursRow"></div>
+    <div class="ptab" id="ptab"></div>
+    <div class="cols-wrap">
+      <div class="cols-title" id="colsTitle"></div>
+      <div class="cols" id="cols"></div>
+    </div>
+    <div class="arch" id="arch" hidden>
+      <span class="arch-ic" aria-hidden="true"></span>
+      <p id="archText"></p>
+      <div class="arch-act">
+        <a class="link" id="archLink" target="_blank" rel="noopener" hidden>Открыть архив</a>
+        <button class="btn" type="button" id="archNo" hidden>Отмена</button>
+        <button class="btn" type="button" id="archGo">В архив</button>
+      </div>
+    </div>
+    <div class="tip" id="tip" hidden></div>
+  </section>
+
+  <section class="controls" aria-label="Поиск, фильтры и сортировка">
+    <input type="search" class="search" id="q" placeholder="Поиск по задачам" aria-label="Поиск" autocomplete="off">
+    <div class="tiles" id="filters" role="group" aria-label="Фильтр по состоянию"></div>
+    <div class="ctl-row">
+      <select id="project" aria-label="Проект"><option value="">Все проекты</option></select>
+      <span class="menu-wrap">
+        <button type="button" class="chip sort-btn" id="sortBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="sortMenu"></button>
+        <div class="menu" id="sortMenu" role="menu" aria-label="Сортировка" hidden></div>
+      </span>
+      <button type="button" class="chip grp icon" id="group" aria-pressed="false" aria-label="Группировать по проектам" title="Группировать по проектам"></button>
+    </div>
+    <div class="ctl-row" id="dayRow" hidden></div>
+  </section>
+
+  <div class="list" id="list" aria-live="polite"><div class="empty">Загружаю таблицу…</div></div>
+
+</div>
+
+<button class="fab" id="fab" type="button" aria-label="Добавить задачу">+</button>
+<div class="toast" id="toast" role="status" hidden><span id="toastText"></span><button type="button" id="toastBtn">Отменить</button></div>
+
+<script>
+{
+  const FILE_ID = "1R320oDlMzfjUMxhpg8dA8msA5xYZA-Io2s-T4Ljwvas";
+  const SHEETS = "Google Sheets", DRIVE = "Google Drive";
+  const TAB = "'Задачи'";
+  const COLS = ["Задача", "Проект", "Срок", "Приоритет", "Статус", "Заметка", "Выполнено", "Часы"];
+  const HOURS_COL = "Часы";
+  const hoursOf = (t) => { const v = parseFloat(String(t[HOURS_COL] || "").replace(",", ".")); return isFinite(v) && v > 0 ? v : 0; };
+  const fmtH = (h) => (Math.round(h * 100) / 100).toLocaleString("ru-RU") + " ч";
+  const DONE_COL = "Выполнено"; // completion date, written by this page when a task is ticked
+  const PRIO = { "Высокий": 0, "Средний": 1, "Низкий": 2 };
+  const BASE_STATUSES = ["Новая", "В работе", "Ждёт", "Готово", "Не выполнено"];
+  const DONE = "Готово", FAIL = "Не выполнено";
+  const closed = (t) => t.kind === "done" || t.kind === "failed";
+
+  const state = { tasks: null, filter: "active", project: "", day: "", q: "", sort: "due", dir: 1, group: false, updatedAt: null, loading: false, writes: 0 };
+  const $ = (id) => document.getElementById(id);
+  let mcp = null;
+
+  try {
+    const s = JSON.parse(localStorage.getItem("planner.view") || "{}");
+    if (s.filter) state.filter = s.filter;
+    if (s.sort) state.sort = s.sort;
+    if (s.dir === -1) state.dir = -1;
+    state.group = !!s.group;
+  } catch (e) {}
+  const saveView = () => { try { localStorage.setItem("planner.view", JSON.stringify({ filter: state.filter, sort: state.sort, dir: state.dir, group: state.group })); } catch (e) {} };
+
+  // ---------- parsing ----------
+  function b64ToText(b64) {
+    const bin = atob(b64.replace(/\s+/g, ""));
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder("utf-8").decode(bytes);
+  }
+  const looksB64 = (s) => typeof s === "string" && s.length > 8 && /^[A-Za-z0-9+/=\s]+$/.test(s);
+
+  function payloadOf(res) {
+    let p = res && res.payload;
+    if (typeof p === "string") { try { p = JSON.parse(p); } catch (e) {} }
+    if (p && typeof p === "object") return p;
+    for (const b of (res && res.content) || []) if (b && b.type === "text") { try { return JSON.parse(b.text); } catch (e) {} }
+    return null;
+  }
+
+  function csvFromResult(res) {
+    const blocks = (res && res.content) || [];
+    for (const b of blocks) {
+      if (b && b.type === "resource" && b.resource) {
+        if (typeof b.resource.text === "string") return b.resource.text;
+        if (looksB64(b.resource.blob)) return b64ToText(b.resource.blob);
+      }
+      if (b && typeof b.blob === "string" && looksB64(b.blob)) return b64ToText(b.blob);
+    }
+    const p = payloadOf(res);
+    const cands = p ? [p.content, p.base64Content, p.data] : [];
+    for (const c of cands) if (looksB64(c)) { try { return b64ToText(c); } catch (e) {} }
+    return null;
+  }
+
+  function parseCsv(text) {
+    text = text.replace(/^﻿/, "");
+    const rows = []; let row = []; let cell = ""; let q = false;
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      if (q) { if (ch === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += ch; }
+      else if (ch === '"') q = true;
+      else if (ch === ",") { row.push(cell); cell = ""; }
+      else if (ch === "\n" || ch === "\r") { if (ch === "\r" && text[i + 1] === "\n") i++; row.push(cell); rows.push(row); row = []; cell = ""; }
+      else cell += ch;
+    }
+    if (cell !== "" || row.length) { row.push(cell); rows.push(row); }
+    return rows;
+  }
+
+  function rowsFromReadContent(res) {
+    const p = payloadOf(res);
+    const txt = (p && p.fileContent) || "";
+    const start = txt.indexOf("### Sheet Name: Задачи");
+    if (start < 0) return null;
+    const end = txt.indexOf("### Table Columns", start);
+    const part = txt.slice(start, end < 0 ? undefined : end);
+    return part.split("\n").filter((l) => l.trim().startsWith("|"))
+      .map((l) => l.trim().replace(/^\||\|$/g, "").split("|").map((c) => c.trim().replace(/\\_/g, "_")))
+      .filter((r) => !r.every((c) => /^:?-*:?$/.test(c)));
+  }
+
+  const cellStr = (v) => (v === null || v === undefined ? "" : String(v)).trim();
+  const headerIndex = (rows) => rows.findIndex((r) => (r || []).map(cellStr).includes("Задача"));
+
+  function toTasks(rows) {
+    const hi = headerIndex(rows);
+    if (hi < 0) return null;
+    const head = rows[hi].map(cellStr);
+    const idx = COLS.map((c) => head.indexOf(c));
+    const out = [];
+    rows.slice(hi + 1).forEach((r, i) => {
+      r = r || [];
+      const o = { row: hi + 2 + i };
+      COLS.forEach((c, k) => { o[c] = idx[k] >= 0 ? cellStr(r[idx[k]]) : ""; });
+      if (COLS.some((c) => o[c] !== "")) out.push(o);
+    });
+    return out;
+  }
+
+  function parseDate(s) {
+    if (!s) return null;
+    let m = s.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/);
+    if (m) return new Date(+m[3], +m[2] - 1, +m[1]);
+    m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (m) return new Date(+m[1], +m[2] - 1, +m[3]);
+    m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+    if (m) return new Date(+m[3], +m[1] - 1, +m[2]);
+    return null;
+  }
+  function plural(n, one, few, many) {
+    const a = Math.abs(n) % 100, b = a % 10;
+    if (a > 10 && a < 20) return many;
+    if (b === 1) return one;
+    if (b >= 2 && b <= 4) return few;
+    return many;
+  }
+
+  function classify(t) {
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const d = parseDate(t["Срок"]);
+    const done = t["Статус"] === DONE;
+    const diff = d ? Math.round((d - today) / 86400000) : null;
+    let kind = "active";
+    if (done) kind = "done";
+    else if (t["Статус"] === FAIL) kind = "failed";
+    else if (diff !== null && diff < 0) kind = "late";
+    else if (diff === 0) kind = "today";
+    let rel = "";
+    if (diff !== null && !done && kind !== "failed") {
+      if (diff < 0) rel = "просрочено на " + (-diff) + " " + plural(-diff, "день", "дня", "дней");
+      else if (diff === 0) rel = "сегодня";
+      else if (diff === 1) rel = "завтра";
+      else rel = "через " + diff + " " + plural(diff, "день", "дня", "дней");
+    }
+    let lateDone = 0;
+    const da = done ? parseDate(t[DONE_COL]) : null;
+    if (da && d) lateDone = Math.round((da - d) / 86400000);
+    return Object.assign(t, { kind, diff, date: d, rel, lateDone: lateDone > 0 ? lateDone : 0 });
+  }
+
+  // ---------- filters, search, sort ----------
+  const FILTERS = [
+    ["active", "Незавершённые", (t) => !closed(t)],
+    ["late", "Просрочено", (t) => t.kind === "late"],
+    ["today", "Сегодня", (t) => t.kind === "today"],
+    ["done", "Готово", (t) => t.kind === "done"],
+    ["failed", "Не выполнено", (t) => t.kind === "failed"],
+    ["all", "Все", () => true],
+  ];
+  const norm = (s) => s.toLocaleLowerCase("ru").replace(/ё/g, "е");
+  const matchQ = (t) => !state.q || ["Задача", "Проект", "Заметка", "Статус"].some((c) => norm(t[c]).includes(norm(state.q)));
+  const scoped = () => (state.tasks || []).filter((t) => (!state.project || t["Проект"] === state.project) && matchQ(t));
+
+  function statuses() {
+    const extra = (state.tasks || []).map((t) => t["Статус"]).filter((s) => s && !BASE_STATUSES.includes(s));
+    return [...BASE_STATUSES, ...new Set(extra)];
+  }
+  function projects() {
+    return [...new Set((state.tasks || []).map((t) => t["Проект"]).filter(Boolean))].sort((a, b) => a.localeCompare(b, "ru"));
+  }
+
+  // Sort keys. Empty values (no date, no project…) always go last, finished tasks always sink to the bottom.
+  const SORTS = [
+    { key: "due", label: "Срок", asc: "сначала ранние сроки", desc: "сначала поздние сроки",
+      val: (t) => (t.date ? t.date.getTime() : null) },
+    { key: "prio", short: "Приор.", label: "Приоритет", asc: "сначала высокий приоритет", desc: "сначала низкий приоритет",
+      val: (t) => (t["Приоритет"] in PRIO ? PRIO[t["Приоритет"]] : null) },
+    { key: "status", label: "Статус", asc: "Новая → В работе → Ждёт", desc: "Ждёт → В работе → Новая",
+      val: (t) => { const i = statuses().indexOf(t["Статус"]); return i < 0 ? null : i; } },
+    { key: "proj", label: "Проект", asc: "проекты А → Я", desc: "проекты Я → А", val: (t) => t["Проект"] || null },
+    { key: "title", short: "Имя", label: "Название", asc: "названия А → Я", desc: "названия Я → А", val: (t) => t["Задача"] || null },
+  ];
+  if (!SORTS.some((s) => s.key === state.sort)) state.sort = "due";
+  const cmpVal = (a, b) => {
+    if (a === null && b === null) return 0;
+    if (a === null) return 1;
+    if (b === null) return -1;
+    return typeof a === "string" ? a.localeCompare(b, "ru") : a - b;
+  };
+  function sorter(a, b) {
+    const s = SORTS.find((x) => x.key === state.sort);
+    const done = closed(a) - closed(b);
+    if (done) return done;
+    const va = s.val(a), vb = s.val(b);
+    let c = (va === null || vb === null) ? cmpVal(va, vb) : cmpVal(va, vb) * state.dir;
+    if (c) return c;
+    // stable tie-breakers: due date, then priority, then title
+    for (const k of ["due", "prio", "title"]) {
+      if (k === s.key) continue;
+      c = cmpVal(SORTS.find((x) => x.key === k).val(a), SORTS.find((x) => x.key === k).val(b));
+      if (c) return c;
+    }
+    return 0;
+  }
+
+  function renderSort() {
+    const cur = SORTS.find((x) => x.key === state.sort);
+    const btn = $("sortBtn"); btn.textContent = "";
+    const ic = document.createElement("i"); ic.className = "sort-ic"; ic.setAttribute("aria-hidden", "true");
+    const lb = document.createElement("span"); lb.textContent = cur.label;
+    const ar = document.createElement("b"); ar.textContent = state.dir === 1 ? "↑" : "↓"; ar.setAttribute("aria-hidden", "true");
+    btn.append(ic, lb, ar);
+    const hint = (state.dir === 1 ? cur.asc : cur.desc) + "; выполненные внизу";
+    btn.setAttribute("aria-label", "Сортировка: " + cur.label + ", " + hint);
+    btn.title = "Сортировка: " + hint;
+    $("group").setAttribute("aria-pressed", String(state.group));
+
+    const m = $("sortMenu"); m.textContent = "";
+    const item = (text, on, fn, sub) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "mi"; b.setAttribute("role", "menuitemradio"); b.setAttribute("aria-checked", String(on));
+      const ck = document.createElement("i"); ck.textContent = on ? "✓" : ""; ck.setAttribute("aria-hidden", "true");
+      const t = document.createElement("span"); t.textContent = text;
+      b.append(ck, t);
+      if (sub) { const sm = document.createElement("small"); sm.textContent = sub; t.append(sm); }
+      b.addEventListener("click", () => { fn(); saveView(); renderSort(); renderList(); closeMenu(true); });
+      m.append(b);
+    };
+    const h1 = document.createElement("div"); h1.className = "mh"; h1.textContent = "Сортировать по"; m.append(h1);
+    for (const s of SORTS) item(s.label, s.key === state.sort, () => { if (state.sort !== s.key) { state.sort = s.key; state.dir = 1; } });
+    const h2 = document.createElement("div"); h2.className = "mh"; h2.textContent = "Порядок"; m.append(h2);
+    item("↑ " + cur.asc.replace(/^./, (c) => c.toUpperCase()), state.dir === 1, () => { state.dir = 1; });
+    item("↓ " + cur.desc.replace(/^./, (c) => c.toUpperCase()), state.dir === -1, () => { state.dir = -1; });
+    const foot = document.createElement("div"); foot.className = "mf"; foot.textContent = "Выполненные всегда внизу списка."; m.append(foot);
+  }
+  function openMenu() {
+    $("sortMenu").hidden = false; $("sortBtn").setAttribute("aria-expanded", "true");
+    const first = $("sortMenu").querySelector('[aria-checked="true"]'); if (first) first.focus();
+  }
+  function closeMenu(focusBtn) {
+    if ($("sortMenu").hidden) return;
+    $("sortMenu").hidden = true; $("sortBtn").setAttribute("aria-expanded", "false");
+    if (focusBtn) $("sortBtn").focus();
+  }
+
+  // ---------- render ----------
+  const SHORT = { active: "Откр.", late: "Проср.", today: "Сегодня", done: "Готово", failed: "Не вып.", all: "Все" };
+  function renderFilters() {
+    const box = $("filters"); box.textContent = "";
+    const tasks = scoped();
+    for (const [key, label, fn] of FILTERS) {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "tile " + key; b.id = "f-" + key;
+      b.setAttribute("aria-pressed", String(state.filter === key && !state.day));
+      const n = document.createElement("b"); n.textContent = state.tasks ? String(tasks.filter(fn).length) : "–";
+      const l = document.createElement("span"); const lw = document.createElement("i"); lw.className = "tw"; lw.textContent = label;
+      const ln = document.createElement("i"); ln.className = "tn"; ln.textContent = SHORT[key]; l.append(lw, ln);
+      b.setAttribute("aria-label", label + ": " + n.textContent);
+      b.append(n, l);
+      b.addEventListener("click", () => { state.filter = key; state.day = ""; saveView(); render(); });
+      box.append(b);
+    }
+    const dr = $("dayRow"); dr.textContent = ""; dr.hidden = !state.day;
+    if (state.day) {
+      const c = document.createElement("button");
+      c.type = "button"; c.className = "chip dayf"; c.id = "f-day";
+      c.textContent = "Срок: " + bucketTitle(state.day) + "  ✕";
+      c.setAttribute("aria-label", "Сбросить фильтр по сроку");
+      c.addEventListener("click", () => { state.day = ""; render(); });
+      dr.append(c);
+    }
+    const sel = $("project"), list = projects();
+    sel.textContent = "";
+    const o0 = document.createElement("option"); o0.value = ""; o0.textContent = "Все проекты"; sel.append(o0);
+    for (const p of list) { const o = document.createElement("option"); o.value = p; o.textContent = p; sel.append(o); }
+    if (state.project && !list.includes(state.project)) state.project = "";
+    sel.value = state.project;
+  }
+
+  function highlight(el, text) {
+    if (!state.q) { el.textContent = text; return; }
+    const n = norm(text), q = norm(state.q);
+    let i = 0, j;
+    while ((j = n.indexOf(q, i)) >= 0) {
+      el.append(text.slice(i, j));
+      const m = document.createElement("mark"); m.textContent = text.slice(j, j + q.length); el.append(m);
+      i = j + q.length;
+    }
+    el.append(text.slice(i));
+  }
+
+  // Compact due chip: "20.11 · −6 дн.", "26.11 · сегодня", "23.11 ⏱+2" (done late); full text in the tooltip
+  function dueChip(t) {
+    const c = document.createElement("span"); c.className = "tag due-chip";
+    if (!t.date) { c.textContent = t["Срок"] || "без срока"; c.classList.add("nodate"); return c; }
+    const y = t.date.getFullYear(), now = new Date().getFullYear();
+    const dd = String(t.date.getDate()).padStart(2, "0") + "." + String(t.date.getMonth() + 1).padStart(2, "0") + (y === now ? "" : "." + String(y).slice(2));
+    const d = document.createElement("b"); d.textContent = dd; c.append(d);
+    let full = "Срок " + t["Срок"];
+    if (t.kind === "late") { const r = document.createElement("span"); r.className = "rl"; r.textContent = "−" + (-t.diff); c.append(r); full += ", " + t.rel; }
+    else if (t.kind === "today") full += ", сегодня";
+    else if (t.kind === "active" && t.rel) full += ", " + t.rel;
+    if (t.lateDone) {
+      const r = document.createElement("span"); r.className = "late-done"; r.textContent = "⏱+" + t.lateDone;
+      c.append(r);
+      full += ". Выполнено " + t[DONE_COL] + " — на " + t.lateDone + " " + plural(t.lateDone, "день", "дня", "дней") + " позже срока";
+    }
+    c.title = full; c.setAttribute("aria-label", full);
+    return c;
+  }
+
+  function taskRow(t) {
+    const row = document.createElement("article");
+    row.className = "task " + t.kind + (t.saving ? " saving" : "");
+    if (mcp && !state.offline) {
+      row.classList.add("tappable");
+      row.addEventListener("click", (e) => { if (e.target.closest("button, select, a, input, textarea, [role=button]")) return; editTask(t); });
+    }
+    const name = t["Задача"] || "без названия";
+    const mk = (cls, on, label, fn) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "check " + cls; b.setAttribute("role", "checkbox");
+      b.setAttribute("aria-checked", String(on));
+      b.setAttribute("aria-label", label + ": " + name); b.title = label;
+      b.disabled = !!t.saving || !mcp || !!state.offline;
+      b.addEventListener("click", fn);
+      return b;
+    };
+    const done = t.kind === "done", failed = t.kind === "failed";
+    const ck = document.createElement("div"); ck.className = "checks";
+    ck.append(
+      mk("ok", done, done ? "Снять отметку «Сделано»" : "Сделано", () => toggleTo(t, DONE)),
+      mk("fail", failed, failed ? "Снять отметку «Не выполнено»" : "Не выполнено", () => toggleTo(t, FAIL)));
+
+    const title = document.createElement("div"); title.className = "title";
+    if (mcp && !state.offline) {
+      title.classList.add("editable"); title.tabIndex = 0; title.setAttribute("role", "button");
+      title.title = "Изменить задачу"; title.setAttribute("aria-label", "Изменить задачу: " + name);
+      title.addEventListener("click", () => editTask(t));
+      title.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); editTask(t); } });
+    }
+    highlight(title, t["Задача"] || "Без названия");
+    // line 1 under the title: project; line 2: priority + status
+    const projLine = document.createElement("div"); projLine.className = "proj-line";
+    if (!state.group && t["Проект"]) { const s = document.createElement("span"); s.className = "proj"; highlight(s, t["Проект"]); projLine.append(s); }
+    if (hoursOf(t)) { const h = document.createElement("span"); h.className = "hrs"; h.textContent = "◷ " + fmtH(hoursOf(t)); projLine.append(h); }
+    const meta = document.createElement("div"); meta.className = "meta";
+    const tag = (txt, cls) => { if (!txt) return; const s = document.createElement("span"); s.className = "tag " + cls; highlight(s, txt); meta.append(s); };
+    meta.append(dueChip(t));
+    tag(t["Приоритет"], t["Приоритет"] === "Высокий" ? "p-high" : "");
+    const st = document.createElement("select"); st.className = "st-sel";
+    st.setAttribute("aria-label", "Статус задачи");
+    const opts = statuses(); if (!t["Статус"]) opts.unshift("");
+    for (const s of opts) { const o = document.createElement("option"); o.value = s; o.textContent = s || "—"; st.append(o); }
+    st.value = t["Статус"]; st.disabled = !!t.saving || !mcp || !!state.offline;
+    st.addEventListener("change", () => setStatus(t, st.value));
+    meta.append(st);
+    if (t.saving) { const s = document.createElement("span"); s.className = "tag"; s.textContent = "сохраняю…"; meta.append(s); }
+
+    const cp = document.createElement("button");
+    cp.type = "button"; cp.className = "copy-btn"; cp.title = "Копировать на завтра";
+    cp.setAttribute("aria-label", "Копировать задачу на завтра: " + name);
+    cp.disabled = !mcp || !!state.offline;
+    cp.addEventListener("click", () => copyTask(t));
+    row.append(ck, title, cp);
+    if (projLine.childNodes.length) row.append(projLine);
+    row.append(meta);
+    if (t["Заметка"]) { const n = document.createElement("p"); n.className = "note"; highlight(n, t["Заметка"]); row.append(n); }
+    return row;
+  }
+
+  function renderList() {
+    const list = $("list"); list.textContent = "";
+    const empty = (txt) => { const e = document.createElement("div"); e.className = "empty"; e.textContent = txt; list.append(e); };
+    if (!state.tasks) { empty(state.loading ? "Загружаю таблицу…" : "Таблица пока не загружена."); return; }
+    const fn = FILTERS.find((f) => f[0] === state.filter)?.[2] || (() => true);
+    const items = scoped().filter(fn).filter((t) => !state.day || bucketOf(t) === state.day).sort(sorter);
+    if (!items.length) {
+      empty(!state.tasks.length ? "В таблице пока нет задач. Нажмите «+ Задача»." : state.q ? "По запросу «" + state.q + "» ничего не найдено." : "В этом фильтре задач нет.");
+      return;
+    }
+    if (!state.group) { items.forEach((t) => list.append(taskRow(t))); return; }
+    const groups = new Map();
+    items.forEach((t) => { const k = t["Проект"] || ""; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(t); });
+    const keys = [...groups.keys()].sort((a, b) => (a || "￿").localeCompare(b || "￿", "ru"));
+    for (const k of keys) {
+      const g = groups.get(k);
+      const h = document.createElement("div"); h.className = "group-h";
+      const n = document.createElement("span"); n.textContent = k || "Без проекта";
+      const c = document.createElement("span"); c.textContent = g.length + " " + plural(g.length, "задача", "задачи", "задач");
+      h.append(n, c); list.append(h);
+      g.forEach((t) => list.append(taskRow(t)));
+    }
+  }
+
+  function renderSub() {
+    const sub = $("sub"); sub.textContent = "Данные из Google Таблицы «Планировщик задач»";
+    if (state.offline && state.cachedAt) {
+      sub.append(" · без связи, копия от ");
+      const m = document.createElement("span"); m.className = "mono";
+      m.textContent = state.cachedAt.toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+      sub.append(m);
+    } else if (state.updatedAt) {
+      sub.append(" · обновлено ");
+      const m = document.createElement("span"); m.className = "mono";
+      m.textContent = state.updatedAt.toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+      sub.append(m);
+    }
+  }
+
+  // ---------- chart ----------
+  const KINDS = [["late", "Просрочено"], ["today", "Сегодня"], ["active", "В плане"], ["done", "Готово"], ["failed", "Не выполнено"]];
+  const WD = ["вс", "пн", "вт", "ср", "чт", "пт", "сб"];
+  function dayDate(n) { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + n); return d; }
+  const fmtDay = (d) => WD[d.getDay()] + ", " + d.toLocaleDateString("ru-RU", { day: "2-digit", month: "2-digit" });
+  let PAST = 7, FUTURE = 13;
+  function bucketOf(t) {
+    if (t.diff === null) return "nodate";
+    if (t.diff < -PAST) return "earlier";
+    if (t.diff > FUTURE) return "later";
+    return "d" + t.diff;
+  }
+  function bucketTitle(key) {
+    if (key === "earlier") return "раньше недели назад";
+    if (key === "later") return "позже двух недель";
+    if (key === "nodate") return "без срока";
+    const n = +key.slice(1);
+    return fmtDay(dayDate(n)) + (n === 0 ? " (сегодня)" : n === 1 ? " (завтра)" : n === -1 ? " (вчера)" : "");
+  }
+
+  function renderViz() {
+    const viz = $("viz");
+    if (!state.tasks || !state.tasks.length) { viz.hidden = true; return; }
+    viz.hidden = false;
+    const tasks = scoped();
+    const counts = { late: 0, today: 0, active: 0, done: 0, failed: 0 };
+    tasks.forEach((t) => { counts[t.kind]++; });
+    const prog = $("progress"); prog.textContent = "Готово ";
+    const pm = document.createElement("span"); pm.className = "mono"; pm.textContent = counts.done + " из " + tasks.length; prog.append(pm);
+
+    const stack = $("stack"); stack.textContent = "";
+    for (const [k, label] of KINDS) {
+      if (!counts[k]) continue;
+      const s = document.createElement("div"); s.className = "seg " + k; s.style.flexGrow = String(counts[k]); s.title = label + ": " + counts[k];
+      stack.append(s);
+    }
+    stack.setAttribute("aria-label", KINDS.map(([k, l]) => l + " " + counts[k]).join(", "));
+    const keys = $("keys"); keys.textContent = "";
+    for (const [k, label] of KINDS) {
+      const s = document.createElement("span");
+      const sw = document.createElement("i"); sw.className = "sw " + k;
+      const n = document.createElement("b"); n.textContent = String(counts[k]);
+      const l = document.createElement("span"); l.className = "kl"; l.textContent = label;
+      s.append(sw, l, n); keys.append(s);
+    }
+    renderStats(tasks, counts);
+    renderHours(tasks);
+    renderProjects();
+
+    // Due-date strip sized to the card: narrow = 6 back + 7 ahead, wide = 7 back + 13 ahead; plus "earlier"/"later"
+    const cols = $("cols");
+    // Range: 7 days back, then up to Sunday of next week (current week + next week)
+    const narrow = viz.clientWidth < 560;
+    const dow = (new Date().getDay() + 6) % 7; // Monday = 0
+    PAST = 7; FUTURE = 6 - dow + 7;
+    cols.classList.toggle("narrow", narrow);
+    $("colsTitle").textContent = "Задачи по сроку: 7 дней назад, эта и следующая неделя. Зелёное — выполнено, красное — просрочено. Нажмите на столбец, чтобы показать его задачи.";
+    const order = ["earlier"]; for (let i = -PAST; i <= FUTURE; i++) order.push("d" + i); order.push("later");
+    const groups = {}; order.forEach((k) => { groups[k] = []; });
+    tasks.forEach((t) => { const b = bucketOf(t); if (b && groups[b]) groups[b].push(t); });
+    const max = Math.max(1, ...order.map((k) => groups[k].length));
+    cols.textContent = ""; cols.style.gridTemplateColumns = "repeat(" + order.length + ", minmax(0, 1fr))";
+    for (const key of order) {
+      const list = groups[key];
+      const n = key.startsWith("d") ? +key.slice(1) : null;
+      const c = document.createElement("button");
+      c.type = "button"; c.className = "col"; c.id = "col-" + key;
+      if (key === "earlier" || (n !== null && n < 0)) c.classList.add("past");
+      c.setAttribute("aria-pressed", String(state.day === key));
+      const cnt = { done: 0, late: 0, today: 0, active: 0, failed: 0 };
+      list.forEach((t) => { cnt[t.kind]++; });
+      c.setAttribute("aria-label", bucketTitle(key) + ": " + list.length + " " + plural(list.length, "задача", "задачи", "задач") +
+        (cnt.done ? ", выполнено " + cnt.done : "") + (cnt.late ? ", просрочено " + cnt.late : ""));
+      const plot = document.createElement("div"); plot.className = "plot";
+      if (list.length) {
+        const v = document.createElement("span"); v.className = "val"; v.textContent = String(list.length);
+        const bar = document.createElement("span"); bar.className = "bar";
+        bar.style.height = Math.max(6, Math.round((list.length / max) * 60)) + "px";
+        for (const k of ["late", "today", "active", "failed", "done"]) {
+          if (!cnt[k]) continue;
+          const s = document.createElement("i"); s.className = "bs " + k; s.style.flexGrow = String(cnt[k]); bar.append(s);
+        }
+        plot.append(v, bar);
+      }
+      const xl = document.createElement("div"); xl.className = "xl";
+      const b = document.createElement("b"); let small = "";
+      if (key === "earlier") { b.textContent = "«"; small = "ран."; }
+      else if (key === "later") { b.textContent = "»"; small = "дал."; }
+      else {
+        const d = dayDate(n);
+        b.textContent = String(d.getDate()); small = WD[d.getDay()];
+        if (d.getDay() === 0 || d.getDay() === 6) c.classList.add("we");
+        if (d.getDay() === 1 && n > -PAST) c.classList.add("mon");
+        if (n === 0) c.classList.add("is-today");
+      }
+      xl.append(b, small); c.append(plot, xl);
+      const show = () => showTip(c, key, list);
+      c.addEventListener("pointerenter", show); c.addEventListener("focus", show);
+      c.addEventListener("pointerleave", hideTip); c.addEventListener("blur", hideTip);
+      c.addEventListener("click", () => {
+        hideTip();
+        state.day = state.day === key ? "" : key;
+        if (state.day) state.filter = "all";
+        render();
+        if (state.day) $("filters").scrollIntoView({ block: "start" });
+      });
+      cols.append(c);
+    }
+  }
+  // Percentage stats: each shows the share, the counts behind it, and a thin meter
+  function renderStats(tasks, counts) {
+    const total = tasks.length, closedN = counts.done + counts.failed;
+    const open = counts.late + counts.today + counts.active;
+    const dated = tasks.filter((t) => t.kind === "done" && parseDate(t[DONE_COL]) && t.date);
+    const onTime = dated.filter((t) => !t.lateDone).length;
+    const S = [
+      { label: "Выполнено", n: counts.done, of: total, ofTxt: "задач", tone: "ok" },
+      { label: "В срок", n: onTime, of: dated.length, ofTxt: "с датой", tone: "ok", hint: "среди выполненных, у которых записана дата выполнения" },
+      { label: "Не выполнено", n: counts.failed, of: closedN, ofTxt: "закрытых", tone: "bad" },
+      { label: "Просрочено", n: counts.late, of: open, ofTxt: "открытых", tone: "bad" },
+    ];
+    const box = $("stats"); box.textContent = "";
+    for (const x of S) {
+      const pct = x.of ? Math.round((x.n / x.of) * 100) : null;
+      const c = document.createElement("div"); c.className = "stat " + x.tone;
+      const v = document.createElement("div"); v.className = "pct";
+      v.textContent = pct === null ? "—" : String(pct); if (pct !== null) { const u = document.createElement("small"); u.textContent = "%"; v.append(u); }
+      const l = document.createElement("div"); l.className = "sl"; l.textContent = x.label;
+      const m = document.createElement("div"); m.className = "meter";
+      const f = document.createElement("i"); f.style.width = (pct || 0) + "%"; m.append(f);
+      const d = document.createElement("div"); d.className = "sd"; d.textContent = x.of ? x.n + " из " + x.of + " " + x.ofTxt : "нет данных";
+      if (x.hint) c.title = x.label + " — " + x.hint;
+      c.append(v, l, m, d);
+      c.setAttribute("aria-label", x.label + ": " + (pct === null ? "нет данных" : pct + " %, " + x.n + " из " + x.of + " " + x.ofTxt));
+      c.setAttribute("role", "group");
+      box.append(c);
+    }
+  }
+
+  // hours booked on a task count on its completion date (if done) or its due date
+  function hoursDate(t) { return (t.kind === "done" && parseDate(t[DONE_COL])) || t.date; }
+  function weekStart(off) { const d = dayDate(0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7) + 7 * off); return d; }
+  function renderHours(tasks) {
+    const box = $("hoursRow"); box.textContent = "";
+    const total = tasks.reduce((a, t) => a + hoursOf(t), 0);
+    if (!total) { box.hidden = true; return; }
+    box.hidden = false;
+    const sum = (off) => { const a = weekStart(off), b = weekStart(off + 1); return tasks.reduce((s, t) => { const d = hoursDate(t); return s + (d && d >= a && d < b ? hoursOf(t) : 0); }, 0); };
+    for (const [label, v] of [["Эта неделя", sum(0)], ["Прошлая", sum(-1)], ["Всего", total]]) {
+      const c = document.createElement("div"); c.className = "hcell";
+      const l = document.createElement("span"); l.textContent = label;
+      const b = document.createElement("b"); b.textContent = fmtH(v);
+      c.append(l, b); box.append(c);
+    }
+  }
+
+  // per-project table: tasks, done %, overdue, hours; tap a row to filter by that project
+  function renderProjects() {
+    const box = $("ptab"); box.textContent = "";
+    const all = (state.tasks || []).filter(matchQ);
+    const by = new Map();
+    all.forEach((t) => { const k = t["Проект"] || ""; if (!by.has(k)) by.set(k, []); by.get(k).push(t); });
+    box.hidden = by.size === 0;
+    if (box.hidden) return;
+    const anyHours = all.some((t) => hoursOf(t));
+    const head = document.createElement("div"); head.className = "pr ph" + (anyHours ? "" : " noh");
+    for (const h of ["Проект", "Задач", "Готово", "Проср.", "Часы"]) { const c = document.createElement("span"); c.textContent = h; head.append(c); }
+    box.append(head);
+    const keys = [...by.keys()].sort((a, b) => (a || "\uffff").localeCompare(b || "\uffff", "ru"));
+    for (const k of keys) {
+      const g = by.get(k), done = g.filter((t) => t.kind === "done").length, late = g.filter((t) => t.kind === "late").length;
+      const pct = Math.round((done / g.length) * 100), hrs = g.reduce((a, t) => a + hoursOf(t), 0);
+      const r = document.createElement("button"); r.type = "button";
+      r.className = "pr" + (anyHours ? "" : " noh") + (state.project === k && k ? " on" : "");
+      r.setAttribute("aria-label", (k || "Без проекта") + ": задач " + g.length + ", выполнено " + pct + " %, просрочено " + late + (anyHours ? ", часов " + fmtH(hrs) : ""));
+      const n = document.createElement("span"); n.className = "pn"; n.textContent = k || "Без проекта";
+      const c = document.createElement("span"); c.className = "num"; c.textContent = String(g.length);
+      const p = document.createElement("span"); p.className = "pp";
+      const m = document.createElement("i"); m.className = "pm"; const f = document.createElement("i"); f.style.width = pct + "%"; m.append(f);
+      const pv = document.createElement("b"); pv.textContent = pct + "%"; p.append(m, pv);
+      const l = document.createElement("span"); l.className = "num" + (late ? " bad" : ""); l.textContent = late ? String(late) : "—";
+      const h = document.createElement("span"); h.className = "num"; h.textContent = hrs ? fmtH(hrs) : "—";
+      r.append(n, c, p, l, h);
+      r.addEventListener("click", () => { if (!k) return; state.project = state.project === k ? "" : k; render(); });
+      box.append(r);
+    }
+  }
+
+  function showTip(col, key, list) {
+    const tip = $("tip"); tip.textContent = "";
+    const h = document.createElement("strong");
+    h.textContent = bucketTitle(key).replace(/^./, (ch) => ch.toUpperCase()) + " · " + list.length + " " + plural(list.length, "задача", "задачи", "задач");
+    tip.append(h);
+    list.slice(0, 5).forEach((t) => { const d = document.createElement("div"); d.textContent = (t.kind === "done" ? "✓ " : t.kind === "failed" ? "✕ " : t.kind === "late" ? "! " : "• ") + (t["Задача"] || "Без названия"); tip.append(d); });
+    if (list.length > 5) { const d = document.createElement("div"); d.textContent = "и ещё " + (list.length - 5); tip.append(d); }
+    tip.hidden = false;
+    const viz = $("viz").getBoundingClientRect(), r = col.getBoundingClientRect();
+    const w = tip.offsetWidth, hgt = tip.offsetHeight;
+    let left = r.left - viz.left + r.width / 2 - w / 2;
+    left = Math.max(8, Math.min(left, viz.width - w - 8));
+    tip.style.left = left + "px";
+    tip.style.top = Math.max(4, r.top - viz.top - hgt - 6) + "px";
+  }
+  function hideTip() { $("tip").hidden = true; }
+
+  const NEW_PROJ = "\u0000new";
+  function renderForm() {
+    // project picker: existing projects, «без проекта», or a new one typed in
+    const ps = $("fProjSel"), keep = ps.value; ps.textContent = "";
+    const opt = (v, t) => { const o = document.createElement("option"); o.value = v; o.textContent = t; ps.append(o); };
+    opt("", "Без проекта");
+    projects().forEach((p) => opt(p, p));
+    opt(NEW_PROJ, "+ Новый проект…");
+    ps.value = [...ps.options].some((o) => o.value === keep) ? keep : (state.project || "");
+    $("fProj").hidden = ps.value !== NEW_PROJ;
+    const fs = $("fStatus"), cur = fs.value || "Новая"; fs.textContent = "";
+    statuses().forEach((s) => { const o = document.createElement("option"); o.value = s; o.textContent = s; fs.append(o); });
+    fs.value = cur;
+  }
+
+  function render() { renderSub(); renderViz(); renderFilters(); renderSort(); renderList(); renderForm(); renderArchive(); $("refresh").disabled = !mcp || state.loading; }
+
+  // ---------- notices & toast ----------
+  function notice(kind, text, action) {
+    const n = $("notice"); n.textContent = "";
+    if (!kind) { n.hidden = true; return; }
+    n.className = "notice " + kind; n.hidden = false;
+    const p = document.createElement("p"); p.textContent = text; n.append(p);
+    if (action) {
+      const b = document.createElement("button"); b.type = "button"; b.className = "btn"; b.textContent = action.label;
+      b.addEventListener("click", action.run); n.append(b);
+    }
+  }
+  // Some app viewers size the page frame to the whole page height and scroll outside it.
+  // Then fixed-position layers sit at the page bottom, out of sight: place them next to the last tap instead.
+  let lastTapY = 0;
+  document.addEventListener("pointerdown", (e) => { lastTapY = e.pageY; }, true);
+  const tallFrame = () => window.innerHeight > (window.screen && window.screen.height ? window.screen.height : 1e9) + 80;
+  const docH = () => Math.max(document.documentElement.scrollHeight, document.body.scrollHeight);
+  function placeNearTap(el, h) {
+    const top = Math.max(8, Math.min(lastTapY - h / 2, docH() - h - 8));
+    el.style.top = Math.round(top) + "px";
+  }
+
+  let toastTimer = 0;
+  function toast(text, undo) {
+    const t = $("toast"); $("toastText").textContent = text;
+    t.classList.toggle("anchored", tallFrame());
+    if (tallFrame()) { t.hidden = false; placeNearTap(t, t.offsetHeight + 120); }
+    const b = $("toastBtn"); b.hidden = !undo; b.onclick = () => { t.hidden = true; if (undo) undo(); };
+    t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 6000);
+  }
+
+  // ---------- connector calls ----------
+  const call = (server, tool, input) => mcp.callTool(server, tool, input, { cache: false });
+
+  async function readSheetRows() {
+    const res = await call(SHEETS, "get_values", { spreadsheetId: FILE_ID, range: TAB + "!A1:Z" });
+    const p = payloadOf(res);
+    if (!p || !Array.isArray(p.values)) throw { code: "parse_error" };
+    return p.values;
+  }
+
+  async function fetchTasks() {
+    try {
+      const t = toTasks(await readSheetRows());
+      if (!t) throw { code: "parse_error" };
+      return t;
+    } catch (e) {
+      // Sheets connector unavailable: fall back to reading through Drive (view only)
+      if (!e || !["server_not_connected", "not_in_manifest", "blocked_by_policy"].includes(e.code)) throw e;
+    }
+    const res = await call(DRIVE, "download_file_content", { fileId: FILE_ID, exportMimeType: "text/csv" });
+    const csv = csvFromResult(res);
+    if (csv !== null) { const t = toTasks(parseCsv(csv)); if (t) return t; }
+    const rows = rowsFromReadContent(await call(DRIVE, "read_file_content", { fileId: FILE_ID }));
+    const t = rows && toTasks(rows);
+    if (!t) throw { code: "parse_error" };
+    return t;
+  }
+
+  const colLetter = (i) => { let s = ""; i++; while (i > 0) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; };
+
+  // Re-read the sheet and find the row that still holds this task, so a write never lands on a shifted row
+  async function locate(t) {
+    const rows = await readSheetRows();
+    const hi = headerIndex(rows);
+    if (hi < 0) throw { code: "parse_error" };
+    const head = rows[hi].map(cellStr);
+    const ix = (c) => head.indexOf(c);
+    const same = (r) => r && cellStr(r[ix("Задача")]) === t["Задача"] && cellStr(r[ix("Проект")]) === t["Проект"] && cellStr(r[ix("Срок")]) === t["Срок"];
+    let row = null;
+    if (t.row && same(rows[t.row - 1])) row = t.row;
+    else { const k = rows.findIndex((r, i) => i > hi && same(r)); if (k >= 0) row = k + 1; }
+    if (!row) throw { code: "row_moved" };
+    return { row, head, hi, rows };
+  }
+
+  async function ensureCols(head, hi, names) {
+    const add = names.filter((n) => (n === DONE_COL || n === HOURS_COL) && !head.includes(n));
+    if (!add.length) return;
+    await call(SHEETS, "update_values", { spreadsheetId: FILE_ID, range: TAB + "!" + colLetter(head.length) + (hi + 1), values: [add] });
+    head.push(...add);
+  }
+
+  async function setStatus(t, value, opts) {
+    if (t.saving || value === t["Статус"]) { render(); return; }
+    const prev = t["Статус"];
+    t.saving = true; state.writes++;
+    t["Статус"] = value; classify(t); render();
+    try {
+      const { row, head, hi } = await locate(Object.assign({}, t, { "Статус": prev }));
+      const si = head.indexOf("Статус");
+      if (si < 0) throw { code: "parse_error" };
+      await call(SHEETS, "update_values", { spreadsheetId: FILE_ID, range: TAB + "!" + colLetter(si) + row, values: [[value]] });
+      t.row = row;
+      // completion date: set on «Готово», cleared when un-ticked; the column is added after the last header if missing
+      if (value === DONE || prev === DONE) {
+        try {
+          let di = head.indexOf(DONE_COL);
+          if (di < 0 && value === DONE) {
+            di = head.length;
+            await call(SHEETS, "update_values", { spreadsheetId: FILE_ID, range: TAB + "!" + colLetter(di) + (hi + 1), values: [[DONE_COL]] });
+          }
+          if (di >= 0) {
+            const stamp = value === DONE ? isoToRu(ruToIso(new Date())) : "";
+            await call(SHEETS, "update_values", { spreadsheetId: FILE_ID, range: TAB + "!" + colLetter(di) + row, values: [[stamp]] });
+            t[DONE_COL] = stamp; classify(t);
+          }
+        } catch (e) { /* status is saved; the date is a nice-to-have */ }
+      }
+      if (prev !== DONE && prev !== FAIL) t.prevStatus = prev;
+      if (!(opts && opts.quiet)) {
+        toast(value === DONE ? "Отмечено «Сделано»" : value === FAIL ? "Отмечено «Не выполнено»" : "Статус: " + value, () => setStatus(t, prev, { quiet: true }));
+      }
+      state.updatedAt = new Date();
+    } catch (err) {
+      t["Статус"] = prev; classify(t);
+      actionError(err || {});
+    } finally {
+      t.saving = false; state.writes--; render();
+    }
+  }
+  // tick a closing status; ticking it again returns the task to the status it had before
+  function toggleTo(t, closing) {
+    if (t["Статус"] === closing) setStatus(t, t.prevStatus && t.prevStatus !== DONE && t.prevStatus !== FAIL ? t.prevStatus : "В работе");
+    else setStatus(t, closing);
+  }
+
+  function isoToRu(v) { const m = v.match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? m[3] + "." + m[2] + "." + m[1] : ""; }
+  function ruToIso(d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+
+  async function addTask(e) {
+    e.preventDefault();
+    const err = $("fErr"); err.hidden = true;
+    const fields = {
+      "Задача": $("fTitle").value.trim(), "Проект": $("fProjSel").value === NEW_PROJ ? $("fProj").value.trim() : $("fProjSel").value, "Срок": isoToRu($("fDue").value),
+      "Приоритет": $("fPrio").value, "Статус": $("fStatus").value || "Новая", "Заметка": $("fNote").value.trim(),
+      [HOURS_COL]: $("fHours").value.trim().replace(".", ","),
+    };
+    if (fields[HOURS_COL] && !(parseFloat(fields[HOURS_COL].replace(",", ".")) >= 0)) { err.textContent = "Часы — это число, например 1,5."; err.hidden = false; $("fHours").focus(); return; }
+    if (fields["Статус"] === DONE) fields[DONE_COL] = isoToRu(ruToIso(new Date()));
+    if (!fields["Задача"]) { err.textContent = "Введите название задачи."; err.hidden = false; $("fTitle").focus(); return; }
+    if (!mcp || state.offline) { err.textContent = state.offline ? "Нет связи с таблицей: сохранить сейчас нельзя." : "Здесь страница не может писать в Google Таблицу."; err.hidden = false; return; }
+    if (editing) return saveEdit(fields);
+    const btn = $("fSave"); btn.disabled = true; btn.textContent = "Сохраняю…"; state.writes++;
+    try {
+      const rows = await readSheetRows();
+      const hi = headerIndex(rows);
+      if (hi < 0) throw { code: "parse_error" };
+      const head = rows[hi].map(cellStr);
+      await ensureCols(head, hi, Object.keys(fields).filter((k) => fields[k] && k !== "Задача"));
+      const line = head.map((h) => (h in fields ? fields[h] : ""));
+      while (line.length && line[line.length - 1] === "") line.pop();
+      await call(SHEETS, "append_values", { spreadsheetId: FILE_ID, range: TAB + "!A" + (hi + 1), values: [line] });
+      $("addForm").reset(); $("fStatus").value = "Новая"; $("fPrio").value = "Средний"; $("fProj").hidden = true;
+      closeForm();
+      toast("Задача добавлена в таблицу");
+      state.writes--; btn.disabled = false; btn.textContent = SAVE_NEW;
+      await load(true);
+      return;
+    } catch (ex) {
+      actionError(ex || {}, true);
+    }
+    state.writes--; btn.disabled = false; btn.textContent = SAVE_NEW;
+  }
+
+  function actionError(err, inForm) {
+    const show = (kind, text, action) => {
+      if (inForm) { const e = $("fErr"); e.textContent = text; e.hidden = false; }
+      notice(kind, text, action);
+    };
+    switch (err.code) {
+      case "approval_required": show("warn", "Нужно ваше разрешение, чтобы страница записала изменения в Google Таблицу. Подтвердите запрос и повторите действие."); break;
+      case "not_in_manifest": show("warn", "Запись в Google Таблицу для этой страницы выключена.", { label: "Открыть разрешения", run: openPermissions }); break;
+      case "needs_reauth": show("err", "Подключение к Google Sheets устарело. Переподключите его в настройках коннекторов claude.ai и повторите."); break;
+      case "server_not_connected": show("err", "Google Sheets не подключён. Без него можно только смотреть задачи; подключите его в настройках коннекторов claude.ai."); break;
+      case "blocked_by_policy": show("err", "Политика организации запрещает этой странице писать в Google Таблицу."); break;
+      case "row_moved": show("warn", "Строка в таблице изменилась с момента загрузки. Обновите список и повторите.", { label: "Обновить", run: () => load() }); break;
+      case "parse_error": show("err", "На листе «Задачи» не найден заголовок «Задача» или «Статус». Проверьте, что колонки не переименованы."); break;
+      default: show("err", "Не удалось сохранить в Google Таблицу. Изменение не записано, попробуйте ещё раз.");
+    }
+  }
+
+  // ---------- archive: «Готово» older than ARCHIVE_DAYS go to the «Архив» sheet ----------
+  const ARCHIVE_DAYS = 30, ARCH = "Архив", ARCH_TAB = "'Архив'", ARCH_COL = "В архиве";
+  let archiveGid = null, archConfirm = false, archBusy = false;
+  const dayMs = 86400000;
+  function ageDays(doneAt, due) {
+    const d = parseDate(doneAt) || parseDate(due);
+    if (!d) return null;
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    return Math.round((today - d) / dayMs);
+  }
+  const isOld = (status, doneAt, due) => (status === DONE || status === FAIL) && (ageDays(doneAt, due) ?? -1) >= ARCHIVE_DAYS;
+  const oldTasks = () => (state.tasks || []).filter((t) => isOld(t["Статус"], t[DONE_COL], t["Срок"]));
+
+  function renderArchive() {
+    const box = $("arch"), n = oldTasks().length;
+    box.hidden = !state.tasks || (!n && !archiveGid);
+    if (box.hidden) return;
+    const txt = $("archText"), go = $("archGo"), no = $("archNo"), link = $("archLink");
+    link.hidden = !archiveGid;
+    if (archiveGid) link.href = "https://docs.google.com/spreadsheets/d/" + FILE_ID + "/edit#gid=" + archiveGid;
+    go.hidden = !n; no.hidden = !archConfirm || archBusy; go.disabled = archBusy || !mcp;
+    if (!n) { txt.textContent = "Старых закрытых задач нет."; return; }
+    const w = n + " " + plural(n, "закрытая задача", "закрытые задачи", "закрытых задач");
+    txt.textContent = archBusy ? "Переношу в архив…" : archConfirm
+      ? "Перенести " + n + " " + plural(n, "закрытую задачу", "закрытые задачи", "закрытых задач") + " на лист «Архив»? Строки уйдут с листа «Задачи», данные сохранятся в архиве."
+      : w + " старше " + ARCHIVE_DAYS + " дней.";
+    go.textContent = archConfirm ? "Перенести" : "В архив";
+  }
+
+  async function sheetIds() {
+    const p = payloadOf(await call(SHEETS, "get_spreadsheet", { spreadsheetId: FILE_ID, fields: ["sheets.properties.sheetId", "sheets.properties.title"] }));
+    const list = (p && (p.sheets || (p.content && p.content.sheets))) || [];
+    const id = (title) => { const s = list.find((x) => x.properties && x.properties.title === title); return s ? s.properties.sheetId : null; };
+    return { tasks: id("Задачи"), archive: id(ARCH) };
+  }
+
+  async function archiveOld() {
+    if (!archConfirm) { archConfirm = true; renderArchive(); return; }
+    archBusy = true; state.writes++; renderArchive();
+    try {
+      let ids = await sheetIds();
+      if (ids.tasks === null) throw { code: "parse_error" };
+      const rows = await readSheetRows();
+      const hi = headerIndex(rows);
+      if (hi < 0) throw { code: "parse_error" };
+      const head = rows[hi].map(cellStr), ix = (c) => head.indexOf(c);
+      const pick = [];
+      rows.forEach((r, i) => {
+        if (i <= hi || !r) return;
+        if (isOld(cellStr(r[ix("Статус")]), ix(DONE_COL) >= 0 ? cellStr(r[ix(DONE_COL)]) : "", cellStr(r[ix("Срок")]))) pick.push(i);
+      });
+      if (!pick.length) { toast("Переносить нечего"); return; }
+
+      // archive sheet + header (same columns as «Задачи» plus «В архиве»)
+      if (ids.archive === null) {
+        await call(SHEETS, "update_spreadsheet", { spreadsheetId: FILE_ID, requests: [{ addSheet: { properties: { title: ARCH } } }] });
+        ids = await sheetIds();
+        if (ids.archive === null) throw { code: "parse_error" };
+      }
+      const ap = payloadOf(await call(SHEETS, "get_values", { spreadsheetId: FILE_ID, range: ARCH_TAB + "!1:1" }));
+      let aHead = ((ap && ap.values && ap.values[0]) || []).map(cellStr);
+      const want = [...head.filter(Boolean), ARCH_COL];
+      const missing = want.filter((h) => !aHead.includes(h));
+      if (missing.length) {
+        aHead = aHead.length ? aHead.concat(missing) : want;
+        await call(SHEETS, "update_values", { spreadsheetId: FILE_ID, range: ARCH_TAB + "!A1", values: [aHead] });
+      }
+      const stamp = isoToRu(ruToIso(new Date()));
+      const out = pick.map((i) => aHead.map((h) => (h === ARCH_COL ? stamp : ix(h) >= 0 ? cellStr(rows[i][ix(h)]) : "")));
+      await call(SHEETS, "append_values", { spreadsheetId: FILE_ID, range: ARCH_TAB + "!A1", values: out });
+
+      // delete from «Задачи» only if those rows are still exactly where they were
+      const again = await readSheetRows();
+      const same = pick.every((i) => JSON.stringify((again[i] || []).map(cellStr)) === JSON.stringify((rows[i] || []).map(cellStr)));
+      if (!same) {
+        notice("warn", "Задачи скопированы в «Архив», но таблицу за это время меняли, поэтому строки на листе «Задачи» я не удалил. Удалите их вручную или повторите позже.");
+      } else {
+        const requests = pick.slice().sort((a, b) => b - a)
+          .map((i) => ({ deleteDimension: { range: { sheetId: ids.tasks, dimension: "ROWS", startIndex: i, endIndex: i + 1 } } }));
+        await call(SHEETS, "update_spreadsheet", { spreadsheetId: FILE_ID, requests });
+        toast("В архив перенесено: " + pick.length);
+      }
+      archiveGid = ids.archive;
+    } catch (err) {
+      actionError(err || {});
+    } finally {
+      archBusy = false; archConfirm = false; state.writes--;
+      await load(true);
+    }
+  }
+
+  // ---------- loading ----------
+  let retried = false;
+  // last good copy of the list, kept in this browser so the page still shows tasks without a connection
+  const CACHE = "planner.cache.v1";
+  function saveCache() {
+    try { localStorage.setItem(CACHE, JSON.stringify({ at: Date.now(), tasks: state.tasks.map((t) => { const o = { row: t.row }; COLS.forEach((c) => { o[c] = t[c]; }); return o; }) })); } catch (e) {}
+  }
+  function readCache() {
+    try { const c = JSON.parse(localStorage.getItem(CACHE) || "null"); if (c && Array.isArray(c.tasks)) return c; } catch (e) {}
+    return null;
+  }
+  function dropCache() { try { localStorage.removeItem(CACHE); } catch (e) {} }
+  function showCache(why) {
+    const c = readCache();
+    if (!c) return false;
+    state.tasks = c.tasks.map(classify); state.offline = true; state.cachedAt = new Date(c.at);
+    const at = state.cachedAt.toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+    notice("warn", why + " Показан список, сохранённый " + at + ". Изменения недоступны, пока нет связи.", mcp ? { label: "Повторить", run: () => load() } : null);
+    return true;
+  }
+
+  async function load(quiet) {
+    if (!mcp || state.loading) return;
+    state.loading = true;
+    const btn = $("refresh"); btn.disabled = true; btn.classList.add("loading");
+    if (!state.tasks) renderList();
+    try {
+      const tasks = await fetchTasks();
+      const prevMap = new Map((state.tasks || []).map((t) => [t["Задача"] + "|" + t["Проект"], t.prevStatus]));
+      state.tasks = tasks.map((t) => { const p = prevMap.get(t["Задача"] + "|" + t["Проект"]); if (p) t.prevStatus = p; return classify(t); });
+      state.updatedAt = new Date();
+      retried = false; state.offline = false; state.cachedAt = null;
+      saveCache();
+      if (!quiet || $("notice").classList.contains("warn")) notice(null);
+    } catch (err) {
+      handleError(err || {});
+    } finally {
+      state.loading = false; btn.classList.remove("loading");
+      render();
+    }
+  }
+
+  function handleError(err) {
+    const retract = () => { state.tasks = null; state.offline = false; dropCache(); };
+    switch (err.code) {
+      case "needs_reauth": retract(); notice("err", "Подключение к Google устарело. Переподключите Google Sheets в настройках коннекторов claude.ai, затем нажмите «Обновить»."); break;
+      case "server_not_connected": retract(); notice("err", "Google Sheets и Google Drive не подключены. Добавьте их в настройках коннекторов claude.ai."); break;
+      case "selection_required": retract(); notice("warn", "Подключено несколько аккаунтов Google. Выберите нужный в запросе claude.ai и нажмите «Обновить»."); break;
+      case "approval_required": retract(); notice("warn", "Странице нужно ваше разрешение, чтобы прочитать таблицу.", { label: "Разрешить и загрузить", run: () => load() }); break;
+      case "not_in_manifest": retract(); notice("warn", "Доступ к таблице для этой страницы выключен.", { label: "Открыть разрешения", run: openPermissions }); break;
+      case "blocked_by_policy": retract(); notice("err", "Политика организации запрещает этой странице читать таблицу."); break;
+      case "tool_error": if (!state.tasks) showCache("Google не отдал таблицу."); else notice("err", "Google не отдал таблицу. Возможно, она удалена, в корзине или недоступна этому аккаунту."); break;
+      case "parse_error": notice("err", "Таблица прочитана, но заголовок «Задача» не найден. Проверьте, что лист называется «Задачи» и колонки не переименованы."); break;
+      case "not_granted": case "capability_disabled": case "capability_removed": noMcp(); break;
+      default:
+        if (err.retryable && !retried) {
+          retried = true;
+          const wait = Math.min(err.retryAfterMs || 0, 60000) + 800 + Math.random() * 1500;
+          notice("warn", "Google не ответил, пробую ещё раз…");
+          setTimeout(() => load(), wait);
+        } else {
+          if (state.tasks && !state.offline) notice("warn", "Не удалось обновить: показаны данные с прошлой загрузки.");
+          else if (!showCache("Нет связи с Google Таблицей.")) notice("warn", "Не удалось загрузить таблицу. Попробуйте «Обновить» чуть позже.");
+        }
+    }
+  }
+
+  async function openPermissions() {
+    try { const perms = await claude.use("permissions"); if (perms) await perms.manage(); }
+    catch (e) { notice("warn", "Откройте меню разрешений артефакта и включите Google Sheets."); return; }
+    load();
+  }
+  async function saveEdit(fields) {
+    const t = editing, btn = $("fSave");
+    btn.disabled = true; btn.textContent = "Сохраняю…"; state.writes++;
+    try {
+      const { row, head, hi, rows } = await locate(t);
+      const line = head.map((h, i) => cellStr((rows[row - 1] || [])[i]));
+      const put = (h, v) => { let i = head.indexOf(h); if (i < 0) return false; line[i] = v; return true; };
+      if (fields[HOURS_COL] && !head.includes(HOURS_COL)) { await ensureCols(head, hi, [HOURS_COL]); while (line.length < head.length) line.push(""); }
+      for (const h of ["Задача", "Проект", "Срок", "Приоритет", "Статус", "Заметка", HOURS_COL]) put(h, fields[h]);
+      // completion date follows the status, as with the circles
+      const was = t["Статус"], now = fields["Статус"];
+      if (now === DONE && was !== DONE) {
+        const stamp = isoToRu(ruToIso(new Date()));
+        if (!put(DONE_COL, stamp)) { await ensureCols(head, hi, [DONE_COL]); while (line.length < head.length) line.push(""); put(DONE_COL, stamp); }
+      } else if (was === DONE && now !== DONE) put(DONE_COL, "");
+      await call(SHEETS, "update_values", { spreadsheetId: FILE_ID, range: TAB + "!A" + row + ":" + colLetter(line.length - 1) + row, values: [line] });
+      state.writes--;
+      closeForm();
+      toast("Изменения сохранены");
+      await load(true);
+      return;
+    } catch (ex) {
+      actionError(ex || {}, true);
+    }
+    state.writes--; btn.disabled = false; btn.textContent = SAVE_EDIT;
+  }
+
+  function noMcp() {
+    state.tasks = null;
+    if (!showCache("Здесь страница не может читать таблицу.")) notice("warn", "Здесь страница не может читать таблицу. Откройте артефакт на claude.ai или откройте таблицу напрямую.");
+  }
+
+  // ---------- form open/close ----------
+  // Copy: open the form pre-filled from a task, due tomorrow, status «Новая»; the date can be changed before saving
+  let editing = null; // task being edited, or null for new/copy
+  const SAVE_NEW = "Добавить в таблицу", SAVE_EDIT = "Сохранить";
+  function fillForm(t) {
+    $("addForm").reset();
+    $("fTitle").value = t["Задача"] || "";
+    const ps = $("fProjSel"), p = t["Проект"] || "";
+    ps.value = p; if (ps.value !== p) { ps.value = NEW_PROJ; $("fProj").value = p; }
+    $("fProj").hidden = ps.value !== NEW_PROJ;
+    $("fPrio").value = t["Приоритет"] in PRIO ? t["Приоритет"] : "Средний";
+    $("fNote").value = t["Заметка"] || "";
+  }
+  // Edit: same form, filled with the task as it is; «Сохранить» rewrites that row
+  function editTask(t) {
+    if (!mcp || t.saving) return;
+    fillForm(t);
+    editing = t;
+    $("formTitle").textContent = "Изменить задачу";
+    $("fSave").textContent = SAVE_EDIT;
+    $("fStatus").value = t["Статус"] || "Новая";
+    $("fDue").value = t.date ? ruToIso(t.date) : "";
+    $("fHours").value = t[HOURS_COL] || "";
+    openForm("edit");
+  }
+  function copyTask(t) {
+    editing = null; $("fSave").textContent = SAVE_NEW;
+    $("addForm").reset();
+    $("formTitle").textContent = "Копия задачи";
+    $("fTitle").value = t["Задача"] || "";
+    const ps = $("fProjSel"), p = t["Проект"] || "";
+    ps.value = p; if (ps.value !== p) { ps.value = NEW_PROJ; $("fProj").value = p; }
+    $("fProj").hidden = ps.value !== NEW_PROJ;
+    $("fPrio").value = t["Приоритет"] in PRIO ? t["Приоритет"] : "Средний";
+    $("fStatus").value = "Новая";
+    $("fNote").value = t["Заметка"] || "";
+    $("fDue").value = ruToIso(dayDate(1));
+    openForm(true);
+  }
+  function openForm(isCopy) {
+    const f = $("addForm"); f.hidden = false; $("fErr").hidden = true;
+    if (isCopy !== true && isCopy !== "edit" && $("formTitle").textContent !== "Новая задача") {
+      // leaving a copy or edit draft: start a clean new task
+      editing = null; $("fSave").textContent = SAVE_NEW;
+      $("addForm").reset(); $("formTitle").textContent = "Новая задача"; renderForm(); $("fStatus").value = "Новая"; $("fPrio").value = "Средний";
+    }
+    if (!$("fStatus").value) $("fStatus").value = "Новая";
+    $("scrim").hidden = false; document.body.classList.add("modal"); f.scrollTop = 0;
+    f.classList.toggle("anchored", tallFrame());
+    if (tallFrame()) placeNearTap(f, f.offsetHeight); else f.style.top = "";
+    hideTip(); closeMenu();
+    setTimeout(() => { try { (isCopy === true ? $("fSave") : $("fTitle")).focus({ preventScroll: true }); } catch (e) {} }, 60);
+  }
+  function closeForm() {
+    $("addForm").hidden = true; $("scrim").hidden = true; document.body.classList.remove("modal");
+    if (editing) { editing = null; $("fSave").textContent = SAVE_NEW; $("formTitle").textContent = "Новая задача"; $("addForm").reset(); renderForm(); }
+  }
+
+
+  // ---------- theme: Авто (system / claude.ai) → Тёмная → Светлая ----------
+  const THEMES = [["auto", "Авто", "◐"], ["dark", "Тёмная", "☾"], ["light", "Светлая", "☀"]];
+  let theme = "auto";
+  try { const u = localStorage.getItem("planner.theme"); if (u === "dark" || u === "light") theme = u; } catch (e) {}
+  function applyTheme() {
+    const root = document.documentElement;
+    if (theme === "auto") root.removeAttribute("data-ui"); else root.setAttribute("data-ui", theme);
+    const t = THEMES.find((x) => x[0] === theme);
+    $("themeTxt").textContent = t[1]; $("themeIco").textContent = t[2];
+    $("theme").setAttribute("aria-label", "Тема: " + t[1] + ". Нажмите, чтобы сменить");
+    $("theme").title = "Тема: " + t[1];
+    $("theme").dataset.mode = theme;
+  }
+  $("theme").addEventListener("click", () => {
+    theme = THEMES[(THEMES.findIndex((x) => x[0] === theme) + 1) % THEMES.length][0];
+    try { if (theme === "auto") localStorage.removeItem("planner.theme"); else localStorage.setItem("planner.theme", theme); } catch (e) {}
+    applyTheme();
+  });
+  applyTheme();
+
+  // ---------- events ----------
+  $("refresh").addEventListener("click", () => { retried = false; load(); });
+  $("addBtn").addEventListener("click", () => openForm());
+  $("fab").addEventListener("click", () => openForm());
+  if (tallFrame()) $("fab").hidden = true;
+  $("fCancel").addEventListener("click", closeForm);
+  $("scrim").addEventListener("click", closeForm);
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("addForm").hidden) closeForm(); });
+  $("addForm").addEventListener("submit", addTask);
+  $("fProjSel").addEventListener("change", (e) => {
+    const isNew = e.target.value === NEW_PROJ;
+    $("fProj").hidden = !isNew;
+    if (isNew) $("fProj").focus();
+  });
+  document.querySelectorAll(".quick button").forEach((b) => b.addEventListener("click", () => { $("fDue").value = ruToIso(dayDate(+b.dataset.d)); }));
+  let qTimer = 0;
+  $("q").addEventListener("input", (e) => { clearTimeout(qTimer); qTimer = setTimeout(() => { state.q = e.target.value.trim(); renderViz(); renderFilters(); renderList(); }, 120); });
+  $("sortBtn").addEventListener("click", (e) => { e.stopPropagation(); $("sortMenu").hidden ? openMenu() : closeMenu(); });
+  document.addEventListener("click", (e) => { if (!e.target.closest(".menu-wrap")) closeMenu(); });
+  document.addEventListener("keydown", (e) => {
+    if ($("sortMenu").hidden) return;
+    if (e.key === "Escape") closeMenu(true);
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      const items = [...$("sortMenu").querySelectorAll(".mi")], i = items.indexOf(document.activeElement);
+      items[(i + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length].focus(); e.preventDefault();
+    }
+  });
+  $("archGo").addEventListener("click", archiveOld);
+  $("archNo").addEventListener("click", () => { archConfirm = false; renderArchive(); });
+  $("project").addEventListener("change", (e) => { state.project = e.target.value; render(); });
+  $("group").addEventListener("click", () => { state.group = !state.group; saveView(); renderSort(); renderList(); });
+
+  let wasNarrow = null;
+  if (window.ResizeObserver) {
+    const vizRO = new ResizeObserver(() => { const n = $("viz").clientWidth < 560; if (wasNarrow !== null && n !== wasNarrow && state.tasks) render(); wasNarrow = n; });
+    vizRO.observe($("viz"));
+  }
+
+  let lastAuto = Date.now();
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && state.tasks && !state.writes && Date.now() - lastAuto > 60000) { lastAuto = Date.now(); load(true); }
+  });
+
+  { const c = readCache(); if (c) { state.tasks = c.tasks.map(classify); state.cachedAt = new Date(c.at); state.offline = true; } }
+  render();
+  state.loading = true; if (!state.tasks) renderList();
+  (window.claude && window.claude.use ? window.claude.use("mcp") : Promise.resolve(null))
+    .then((m) => { state.loading = false; mcp = m; if (!mcp) { noMcp(); render(); } else load(); })
+    .catch(() => { state.loading = false; noMcp(); render(); });
+}
+</script>
+</body></html>
