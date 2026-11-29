@@ -155,6 +155,27 @@ textarea { resize: vertical; min-height: 72px; }
   -webkit-mask: var(--ic) center / contain no-repeat; mask: var(--ic) center / contain no-repeat;
 }
 .sort-ic { display: inline-block; --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 18v-2h6v2zm0-5v-2h12v2zm0-5V6h18v2z'/%3E%3C/svg%3E"); }
+.view-btn { width: 44px; min-height: 44px; padding: 0; justify-content: center; flex: 0 0 auto; }
+.view-btn::before {
+  content: ""; width: 20px; height: 20px; background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 22q-.825 0-1.412-.587T3 20V6q0-.825.588-1.412T5 4h1V2h2v2h8V2h2v2h1q.825 0 1.413.588T21 6v14q0 .825-.587 1.413T19 22zm0-2h14V10H5zM5 8h14V6H5zm2 6v-2h10v2zm0 4v-2h7v2z'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 22q-.825 0-1.412-.587T3 20V6q0-.825.588-1.412T5 4h1V2h2v2h8V2h2v2h1q.825 0 1.413.588T21 6v14q0 .825-.587 1.413T19 22zm0-2h14V10H5zM5 8h14V6H5zm2 6v-2h10v2zm0 4v-2h7v2z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.view-btn[aria-pressed="true"] { background: var(--primary); color: var(--on-primary); border-color: transparent; border-radius: 12px; }
+.view-btn[aria-pressed="true"]::before { content: ""; }
+.week-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 2px 0 8px; }
+.week-nav > .chip { width: 44px; min-height: 44px; justify-content: center; font-size: 1.3rem; padding: 0; }
+.week-mid { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.week-lbl { font-weight: 600; font-variant-numeric: tabular-nums; }
+.week-now { min-height: 28px; font-size: 0.75rem; padding: 2px 10px; }
+.group-h.day-h { color: var(--on-surface); font-weight: 600; border-top: 1px solid var(--outline-variant); margin-top: 4px; }
+.group-h.day-h:first-of-type, .week-nav + .group-h.day-h { border-top: 0; margin-top: 0; }
+.group-h.day-h.we > span:first-child { color: var(--error); }
+.group-h.day-h.is-today > span:first-child { color: var(--primary); }
+.group-h.day-h.past { opacity: 0.65; }
+.group-h.day-h > span:last-child { font-weight: 500; color: var(--on-variant); }
+.group-h.day-h.empty-day { padding-bottom: 12px; }
+.week-foot { padding: 14px 6px 2px; font-size: 0.8rem; color: var(--on-variant); }
 .chip.grp.icon[aria-pressed="true"] { background: var(--primary); color: var(--on-primary); border-color: transparent; }
 .chip.grp.icon { width: 44px; min-height: 44px; padding: 0; justify-content: center; }
 .chip.grp.icon::before { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 5h18v4H3zm0 5h18v4H3zm0 5h18v4H3z' opacity='.9'/%3E%3C/svg%3E"); }
@@ -561,6 +582,7 @@ mark { background: var(--primary-container); color: var(--on-primary-container);
         <button type="button" class="chip sort-btn" id="sortBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="sortMenu"></button>
         <div class="menu" id="sortMenu" role="menu" aria-label="Сортировка" hidden></div>
       </span>
+      <button type="button" class="chip icon view-btn" id="viewBtn" aria-pressed="false" aria-label="Вид «Неделя»" title="Вид «Неделя»"></button>
       <button type="button" class="chip grp icon" id="group" aria-pressed="false" aria-label="Группировать по проектам" title="Группировать по проектам"></button>
     </div>
     <div class="ctl-row" id="dayRow" hidden></div>
@@ -587,7 +609,7 @@ mark { background: var(--primary-container); color: var(--on-primary-container);
   const DONE = "Готово", FAIL = "Не выполнено";
   const closed = (t) => t.kind === "done" || t.kind === "failed";
 
-  const state = { tasks: null, filter: "active", project: "", day: "", q: "", sort: "due", dir: 1, group: false, updatedAt: null, loading: false, writes: 0 };
+  const state = { tasks: null, filter: "active", project: "", day: "", q: "", sort: "due", dir: 1, group: false, view: "list", weekOff: 0, updatedAt: null, loading: false, writes: 0 };
   const $ = (id) => document.getElementById(id);
   let mcp = null;
 
@@ -596,9 +618,10 @@ mark { background: var(--primary-container); color: var(--on-primary-container);
     if (s.filter) state.filter = s.filter;
     if (s.sort) state.sort = s.sort;
     if (s.dir === -1) state.dir = -1;
+    if (s.view === "week") state.view = "week";
     state.group = !!s.group;
   } catch (e) {}
-  const saveView = () => { try { localStorage.setItem("planner.view", JSON.stringify({ filter: state.filter, sort: state.sort, dir: state.dir, group: state.group })); } catch (e) {} };
+  const saveView = () => { try { localStorage.setItem("planner.view", JSON.stringify({ filter: state.filter, sort: state.sort, dir: state.dir, group: state.group, view: state.view })); } catch (e) {} };
 
   // ---------- parsing ----------
   function b64ToText(b64) {
@@ -784,6 +807,9 @@ mark { background: var(--primary-container); color: var(--on-primary-container);
     btn.setAttribute("aria-label", "Сортировка: " + cur.label + ", " + hint);
     btn.title = "Сортировка: " + hint;
     $("group").setAttribute("aria-pressed", String(state.group));
+    $("group").hidden = state.view === "week";
+    const vb = $("viewBtn"); vb.setAttribute("aria-pressed", String(state.view === "week"));
+    vb.setAttribute("aria-label", state.view === "week" ? "Вид «Список»" : "Вид «Неделя»"); vb.title = vb.getAttribute("aria-label");
 
     const m = $("sortMenu"); m.textContent = "";
     const item = (text, on, fn, sub) => {
@@ -945,6 +971,7 @@ mark { background: var(--primary-container); color: var(--on-primary-container);
     if (!state.tasks) { empty(state.loading ? "Загружаю таблицу…" : "Таблица пока не загружена."); return; }
     const fn = FILTERS.find((f) => f[0] === state.filter)?.[2] || (() => true);
     const items = scoped().filter(fn).filter((t) => !state.day || bucketOf(t) === state.day).sort(sorter);
+    if (state.view === "week") { renderWeek(list, items); return; }
     if (!items.length) {
       empty(!state.tasks.length ? "В таблице пока нет задач. Нажмите «+ Задача»." : state.q ? "По запросу «" + state.q + "» ничего не найдено." : "В этом фильтре задач нет.");
       return;
@@ -961,6 +988,39 @@ mark { background: var(--primary-container); color: var(--on-primary-container);
       h.append(n, c); list.append(h);
       g.forEach((t) => list.append(taskRow(t)));
     }
+  }
+
+  // Week view: Monday–Sunday of the chosen week, tasks under each day by due date
+  const sameDay = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+  const ddmm = (d) => String(d.getDate()).padStart(2, "0") + "." + String(d.getMonth() + 1).padStart(2, "0");
+  function renderWeek(list, items) {
+    const a = weekStart(state.weekOff), end = new Date(a); end.setDate(a.getDate() + 6);
+    const nav = document.createElement("div"); nav.className = "week-nav";
+    const btn = (txt, label, fn, cls) => {
+      const b = document.createElement("button"); b.type = "button"; b.className = "chip " + (cls || "");
+      b.textContent = txt; b.setAttribute("aria-label", label); b.title = label; b.addEventListener("click", fn); return b;
+    };
+    const lbl = document.createElement("span"); lbl.className = "week-lbl";
+    lbl.textContent = ddmm(a) + " – " + ddmm(end) + (state.weekOff === 0 ? "" : "");
+    const mid = document.createElement("div"); mid.className = "week-mid"; mid.append(lbl);
+    if (state.weekOff !== 0) mid.append(btn("Эта неделя", "Эта неделя", () => { state.weekOff = 0; renderList(); }, "week-now"));
+    nav.append(btn("‹", "Предыдущая неделя", () => { state.weekOff--; renderList(); }), mid, btn("›", "Следующая неделя", () => { state.weekOff++; renderList(); }));
+    list.append(nav);
+    const today = dayDate(0);
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(a); d.setDate(a.getDate() + i);
+      const di = items.filter((t) => t.date && sameDay(t.date, d));
+      const h = document.createElement("div"); h.className = "group-h day-h";
+      if (sameDay(d, today)) h.classList.add("is-today"); else if (d < today) h.classList.add("past");
+      if (d.getDay() === 0 || d.getDay() === 6) h.classList.add("we");
+      const n = document.createElement("span"); n.textContent = WD[d.getDay()] + ", " + ddmm(d) + (sameDay(d, today) ? " (сегодня)" : "");
+      const c = document.createElement("span"); c.textContent = di.length ? di.length + " " + plural(di.length, "задача", "задачи", "задач") : "нет задач";
+      if (!di.length) h.classList.add("empty-day");
+      h.append(n, c); list.append(h);
+      di.forEach((t) => list.append(taskRow(t)));
+    }
+    const nd = items.filter((t) => !t.date).length;
+    if (nd) { const e = document.createElement("div"); e.className = "week-foot"; e.textContent = "Без срока: " + nd + " — видны в виде «Список»."; list.append(e); }
   }
 
   function renderSub() {
@@ -1684,6 +1744,7 @@ mark { background: var(--primary-container); color: var(--on-primary-container);
   $("archGo").addEventListener("click", archiveOld);
   $("archNo").addEventListener("click", () => { archConfirm = false; renderArchive(); });
   $("project").addEventListener("change", (e) => { state.project = e.target.value; render(); });
+  $("viewBtn").addEventListener("click", () => { state.view = state.view === "week" ? "list" : "week"; state.weekOff = 0; saveView(); renderSort(); renderList(); });
   $("group").addEventListener("click", () => { state.group = !state.group; saveView(); renderSort(); renderList(); });
 
   let wasNarrow = null;

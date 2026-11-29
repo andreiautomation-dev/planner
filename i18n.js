@@ -93,7 +93,8 @@
     "В коде не найден ключ: скопируйте строку из журнала целиком.": "No key in the code: copy the whole line from the log.",
     "Нет ответа от скрипта. Проверьте интернет и адрес.": "No answer from the script. Check the internet and the address.",
     "Не удалось подключиться.": "Could not connect.",
-    "нет данных": "no data", "Сортировка": "Sort",
+    "нет данных": "no data", "нет задач": "no tasks",
+    "Вид «Неделя»": "Week view", "Вид «Список»": "List view", "Предыдущая неделя": "Previous week", "Следующая неделя": "Next week", "Сортировка": "Sort",
     "В срок — среди выполненных, у которых записана дата выполнения": "On time — among done tasks that have a completion date", "без срока": "no date", "без названия": "untitled", "Без названия": "Untitled",
   };
 
@@ -148,6 +149,8 @@
       return (D[m[1].trim()] || m[1].trim()) + " Showing the list saved " + m[2] + ". Changes are unavailable while offline."; }],
     [/^((?:Просрочено|Сегодня|В плане|Готово|Не выполнено) \d+)(?:, (?:Просрочено|Сегодня|В плане|Готово|Не выполнено) \d+)+$/, function (m, s) {
       return s.split(", ").map(function (x) { var k = x.replace(/ \d+$/, ""); return D[k] + x.slice(k.length); }).join(", "); }],
+    [/^(пн|вт|ср|чт|пт|сб|вс), \d\d\.\d\d(?: \((?:сегодня|завтра|вчера)\))?$/, function (m, s) { return day(s); }],
+    [/^Без срока: (\d+) — видны в виде «Список»\.$/, function (m) { return "No due date: " + m[1] + " — shown in List view."; }],
     [/^Нет связи с Google Таблицей\.$/, function () { return "No connection to the Google Sheet."; }],
   ];
   function hours(s) { var m = s.match(/([\d,.]+) ч/); return m ? m[1].replace(",", ".") + " h" : s; }
@@ -171,7 +174,7 @@
   }
 
   // user data is never translated
-  var SKIP = ".title, .note, .proj, .pn, .group-h > span:first-child, #tip > div, datalist, #langBtn, [data-noi18n]";
+  var SKIP = ".title, .note, .proj, .pn, .group-h:not(.day-h) > span:first-child, #tip > div, datalist, #langBtn, [data-noi18n]";
   function skipped(el) {
     if (!el || el.nodeType !== 1) return false;
     if (el.closest(SKIP)) return true;
