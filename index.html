@@ -18,40 +18,6 @@
    PICTURE: the task list itself as a stack of rounded tonal cards, 14-day due strip above it
    COLOUR and TYPE: tonal scheme from a steel-blue seed; red/amber/green state containers; Roboto Flex + Roboto Mono
    LAYOUT: one column; large title, search bar, connected sort buttons, filter chips, list; FAB on phones */
-/* ---------- PDF report (printed through the browser's «Save as PDF») ---------- */
-#report { display: none; }
-@page { size: A4 portrait; margin: 14mm 12mm 16mm; @bottom-right { content: counter(page) " / " counter(pages); font: 8pt system-ui, sans-serif; color: #777; } }
-@media print {
-  :root, html, body { color-scheme: light !important; background: #fff !important; color: #1a1c1e !important; }
-  body > :not(#report) { display: none !important; }
-  #report { display: block; font: 9.5pt/1.35 system-ui, "Segoe UI", Roboto, Arial, sans-serif; color: #1a1c1e; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  #report h1 { font-size: 17pt; margin: 0 0 2pt; font-weight: 700; }
-  #report h2 { font-size: 11pt; margin: 12pt 0 5pt; font-weight: 700; break-after: avoid; }
-  #report .r-meta { color: #555; margin: 0 0 1pt; }
-  #report .r-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5pt; margin-top: 8pt; }
-  #report .r-card { border: 0.6pt solid #d0d4da; border-radius: 6pt; padding: 5pt 7pt; }
-  #report .r-card b { display: block; font-size: 14pt; font-variant-numeric: tabular-nums; }
-  #report .r-card span { color: #555; font-size: 8.5pt; }
-  #report .r-bar { display: flex; height: 6pt; border-radius: 3pt; overflow: hidden; margin-top: 8pt; background: #e6e9ee; }
-  #report .r-bar i { display: block; }
-  #report table { width: 100%; border-collapse: collapse; }
-  #report th { text-align: left; font-weight: 600; color: #444; font-size: 8.5pt; border-bottom: 1pt solid #1a1c1e; padding: 3pt 4pt; }
-  #report td { padding: 3.5pt 4pt; border-bottom: 0.5pt solid #d9dde2; vertical-align: top; }
-  #report thead { display: table-header-group; }
-  #report tr { break-inside: avoid; }
-  #report .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  #report .nw { white-space: nowrap; }
-  #report .t-title { font-weight: 600; }
-  #report .t-note { color: #666; font-size: 8.5pt; margin-top: 1pt; white-space: pre-wrap; }
-  #report td.k { width: 3pt; padding: 0; }
-  #report tr.done td.k { background: #4caf50; } #report tr.late td.k { background: #d32f2f; }
-  #report tr.today td.k { background: #f0a400; } #report tr.failed td.k { background: #8a8f96; } #report tr.active td.k { background: #5b8fd1; }
-  #report tr.done .t-title { color: #555; }
-  #report .red { color: #c62828; font-weight: 600; }
-  #report .r-legend { margin-top: 6pt; color: #666; font-size: 8pt; }
-  #report .r-legend i { display: inline-block; width: 7pt; height: 7pt; border-radius: 2pt; margin: 0 3pt 0 8pt; vertical-align: -0.5pt; }
-  #report .r-foot { margin-top: 10pt; color: #777; font-size: 8pt; }
-}
 /* Icon style «Двухтон»: 24 grid, 2px round line in the text colour, the main closed shape filled with --icon-fill */
 .ic { width: 22px; height: 22px; flex: 0 0 auto; display: block; stroke-width: 2; overflow: visible; }
 .ic.sm { width: 14px; height: 14px; stroke-width: 2.2; }
@@ -135,6 +101,8 @@ h1 { margin: 0; font-size: clamp(2rem, 6vw, 2.75rem); line-height: 1.1; font-wei
 #theme { width: 48px; height: 48px; padding: 0; }
 #themeTxt { display: none; }
 /* table link: icon only (Material «table_view») */
+#pdfBtn.busy .ic { animation: pdfPulse 0.9s ease-in-out infinite; }
+@keyframes pdfPulse { 50% { opacity: 0.35; } }
 #edit.icon-btn, #pdfBtn.icon-btn { width: 48px; height: 48px; padding: 0; flex: 0 0 48px !important; }
 :is(.btn, .chip, select, input, textarea, .check, .col):focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
 
@@ -1021,80 +989,59 @@ mark { background: var(--primary-container); color: var(--on-primary-container);
     const fn = FILTERS.find((f) => f[0] === state.filter)?.[2] || (() => true);
     return scoped().filter(fn).filter((t) => !state.day || bucketOf(t) === state.day).sort(sorter);
   }
-  function buildReport() {
-    const items = reportItems(), now = new Date();
-    const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
-    const pad = (n) => String(n).padStart(2, "0");
+  function reportModel() {
+    const items = reportItems(), now = new Date(), pad = (n) => String(n).padStart(2, "0");
     const stamp = pad(now.getDate()) + "." + pad(now.getMonth() + 1) + "." + now.getFullYear() + ", " + pad(now.getHours()) + ":" + pad(now.getMinutes());
-    const r = $("report"); r.textContent = "";
-    r.append(el("h1", "", RT.title), el("p", "r-meta", RT.made + ": " + stamp + " · " + RT.src));
     const fl = FILTERS.find((f) => f[0] === state.filter);
     const sel = [RT.filter + ": " + (RT.fl[state.filter] || (fl ? fl[1] : state.filter)), RT.project + ": " + (state.project || RT.allProjects)];
     if (state.q) sel.push(RT.search + ": «" + state.q + "»");
     if (state.day) sel.push(RT.day + ": " + bucketTitle(state.day));
-    const so = SORTS.find((x) => x.key === state.sort); if (so) sel.push(RT.sort + ": " + (RLANG === "en" ? ({ due: "Due", prio: "Priority", status: "Status", proj: "Project", title: "Title" })[so.key] || so.label : so.label) + (state.dir > 0 ? " ↑" : " ↓"));
-    r.append(el("p", "r-meta", RT.sel + " — " + sel.join(" · ")));
-    // summary
+    const so = SORTS.find((x) => x.key === state.sort);
+    if (so) sel.push(RT.sort + ": " + (RLANG === "en" ? ({ due: "Due", prio: "Priority", status: "Status", proj: "Project", title: "Title" })[so.key] || so.label : so.label) + ", " + (RLANG === "en" ? (state.dir > 0 ? "ascending" : "descending") : (state.dir > 0 ? so.asc : so.desc)));
     const cnt = (k) => items.filter((t) => t.kind === k).length;
     const done = cnt("done"), failed = cnt("failed"), late = cnt("late"), today = cnt("today"), active = cnt("active");
     const hrs = items.reduce((a, t) => a + hoursOf(t), 0), pct = items.length ? Math.round(done / items.length * 100) : 0;
-    r.append(el("h2", "", RT.sum));
-    const cards = el("div", "r-cards");
-    [[items.length, RT.total], [done + " · " + pct + " %", RT.done], [active + today + late, RT.open], [late, RT.late], [today, RT.today], [failed, RT.failed], [rH(hrs), RT.hours]]
-      .forEach(([v, l]) => { const c = el("div", "r-card"); c.append(el("b", "", String(v)), el("span", "", l)); cards.append(c); });
-    r.append(cards);
-    if (items.length) {
-      const bar = el("div", "r-bar");
-      [[done, "#4caf50"], [active, "#5b8fd1"], [today, "#f0a400"], [late, "#d32f2f"], [failed, "#8a8f96"]].forEach(([n, c]) => { if (!n) return; const i = el("i"); i.style.width = (n / items.length * 100) + "%"; i.style.background = c; bar.append(i); });
-      r.append(bar);
-    }
-    // by project
     const by = new Map(); items.forEach((t) => { const k = t["Проект"] || ""; if (!by.has(k)) by.set(k, []); by.get(k).push(t); });
-    if (by.size > 1 || (by.size === 1 && !state.project)) {
-      r.append(el("h2", "", RT.byProj));
-      const tb = el("table"), th = el("thead"), hr = el("tr");
-      [RT.col[2], RT.total, RT.done, "%", RT.late, RT.hours].forEach((h, i) => { const c = el("th", i ? "num" : "", h); hr.append(c); });
-      th.append(hr); tb.append(th); const body = el("tbody");
-      [...by.keys()].sort((a, b) => (a || "￿").localeCompare(b || "￿", "ru")).forEach((k) => {
+    const projects = (by.size > 1 || (by.size === 1 && !state.project)) ? {
+      head: [RT.col[2], RT.total, RT.done, "%", RT.late, RT.hours],
+      rows: [...by.keys()].sort((a, b) => (a || "￿").localeCompare(b || "￿", "ru")).map((k) => {
         const g = by.get(k), d = g.filter((t) => t.kind === "done").length, l = g.filter((t) => t.kind === "late").length, h = g.reduce((a, t) => a + hoursOf(t), 0);
-        const tr = el("tr"); tr.append(el("td", "", k || RT.noProj), el("td", "num", String(g.length)), el("td", "num", String(d)), el("td", "num", Math.round(d / g.length * 100) + " %"), el("td", "num" + (l ? " red" : ""), l ? String(l) : "—"), el("td", "num", h ? rH(h) : "—"));
-        body.append(tr);
-      });
-      tb.append(body); r.append(tb);
-    }
-    // task list
-    r.append(el("h2", "", RT.tasks + " (" + items.length + ")"));
-    if (!items.length) { r.append(el("p", "r-meta", RT.empty)); }
-    else {
-      const tb = el("table"), th = el("thead"), hr = el("tr"); hr.append(el("th", "", ""));
-      RT.col.forEach((h, i) => hr.append(el("th", i === 0 || i === 7 ? "num" : "", h))); th.append(hr); tb.append(th);
-      const body = el("tbody");
-      items.forEach((t, i) => {
-        const tr = el("tr", t.kind); tr.append(el("td", "k"), el("td", "num", String(i + 1)));
-        const c = el("td"); c.append(el("div", "t-title", t["Задача"] || "—")); if (t["Заметка"]) c.append(el("div", "t-note", t["Заметка"])); tr.append(c);
-        tr.append(el("td", "", t["Проект"] || ""));
-        const due = el("td", "nw", t["Срок"] || "—"); if (t.kind === "late") { due.append(el("br"), el("span", "red", RT.lateBy(-t.diff))); } tr.append(due);
-        tr.append(el("td", "nw", RT.pr[t["Приоритет"]] || t["Приоритет"] || ""), el("td", "nw", RT.st[t["Статус"]] || t["Статус"] || ""));
-        const dn = el("td", "nw", t[DONE_COL] || ""); if (t.lateDone) { dn.append(el("br"), el("span", "red", RT.lateDone(t.lateDone))); } tr.append(dn);
-        tr.append(el("td", "num", hoursOf(t) ? rH(hoursOf(t)) : ""));
-        body.append(tr);
-      });
-      tb.append(body); r.append(tb);
-      const lg = el("div", "r-legend");
-      [["#5b8fd1", 0], ["#f0a400", 1], ["#d32f2f", 2], ["#4caf50", 3], ["#8a8f96", 4]].forEach(([c, k]) => { const i = el("i"); i.style.background = c; lg.append(i, document.createTextNode(RT.legend[k])); });
-      r.append(lg);
-    }
-    if (state.offline && state.cachedAt) r.append(el("p", "r-foot", (RLANG === "en" ? "Offline copy from " : "Копия без связи от ") + state.cachedAt.toLocaleString(RLANG === "en" ? "en-GB" : "ru-RU")));
-    return now;
+        return [k || RT.noProj, String(g.length), String(d), Math.round(d / g.length * 100) + " %", l ? String(l) : "—", h ? rH(h) : "—"];
+      }),
+    } : null;
+    return {
+      t: RT, stamp, total: items.length, projects,
+      fileName: RT.file + " " + now.getFullYear() + "-" + pad(now.getMonth() + 1) + "-" + pad(now.getDate()),
+      metaLine: RT.made + ": " + stamp + " · " + RT.src, selLine: RT.sel + " — " + sel.join(" · "),
+      cards: [[items.length, RT.total], [done + " · " + pct + " %", RT.done], [active + today + late, RT.open], [late, RT.late], [today, RT.today], [failed, RT.failed], [rH(hrs), RT.hours]],
+      bar: [[done, "done"], [active, "active"], [today, "today"], [late, "late"], [failed, "failed"]],
+      legend: [["active", RT.legend[0]], ["today", RT.legend[1]], ["late", RT.legend[2]], ["done", RT.legend[3]], ["failed", RT.legend[4]]],
+      tasks: items.map((t, i) => ({
+        n: i + 1, kind: t.kind, title: t["Задача"] || "—", note: t["Заметка"] || "", proj: t["Проект"] || "",
+        due: t["Срок"] || "—", late: t.kind === "late" ? RT.lateBy(-t.diff) : "",
+        prio: RT.pr[t["Приоритет"]] || t["Приоритет"] || "", status: RT.st[t["Статус"]] || t["Статус"] || "",
+        doneOn: t[DONE_COL] || "", lateDone: t.lateDone ? RT.lateDone(t.lateDone) : "", hours: hoursOf(t) ? rH(hoursOf(t)) : "",
+      })),
+      offlineLine: state.offline && state.cachedAt ? (RLANG === "en" ? "Offline copy from " : "Копия без связи от ") + state.cachedAt.toLocaleString(RLANG === "en" ? "en-GB" : "ru-RU") : "",
+    };
   }
-  function printReport() {
+  const loadScript = (src) => new Promise((ok, fail) => { if (document.querySelector('script[src="' + src + '"]')) return ok(); const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => fail(new Error(src)); document.head.append(s); });
+  let pdfBusy = false;
+  async function makePdf() {
     if (!state.tasks) { toast(RLANG === "en" ? "The tasks are not loaded yet." : "Задачи ещё не загружены."); return; }
-    const now = buildReport(), old = document.title;
-    const pad = (n) => String(n).padStart(2, "0");
-    document.title = RT.file + " " + now.getFullYear() + "-" + pad(now.getMonth() + 1) + "-" + pad(now.getDate()); // default PDF file name
-    const restore = () => { document.title = old; window.removeEventListener("afterprint", restore); };
-    window.addEventListener("afterprint", restore);
-    setTimeout(() => window.print(), 50);
+    if (pdfBusy) return; pdfBusy = true;
+    const btn = $("pdfBtn"); btn.disabled = true; btn.classList.add("busy");
+    try {
+      await loadScript("./vendor/jspdf.umd.min.js");
+      await loadScript("./vendor/jspdf.plugin.autotable.min.js");
+      await loadScript("./report.js");
+      const m = reportModel(), doc = await window.PlannerReport.make(m);
+      doc.save(m.fileName + ".pdf");
+      toast((RLANG === "en" ? "PDF saved: " : "PDF сохранён: ") + m.fileName + ".pdf");
+    } catch (e) {
+      console.error(e);
+      notice("err", RLANG === "en" ? "Could not create the PDF. Check the connection and try again." : "Не удалось создать PDF. Проверьте связь и попробуйте ещё раз.");
+    } finally { pdfBusy = false; btn.disabled = false; btn.classList.remove("busy"); }
   }
   function renderList() {
     const list = $("list"); list.textContent = "";
@@ -1923,7 +1870,7 @@ mark { background: var(--primary-container); color: var(--on-primary-container);
     }
   });
   $("archGo").addEventListener("click", archiveOld);
-  $("pdfBtn").addEventListener("click", printReport);
+  $("pdfBtn").addEventListener("click", makePdf);
   $("archNo").addEventListener("click", () => { archConfirm = false; renderArchive(); });
   $("project").addEventListener("change", (e) => { state.project = e.target.value; render(); });
   $("viewBtn").addEventListener("click", () => { state.view = state.view === "week" ? "list" : "week"; state.weekOff = 0; saveView(); renderSort(); renderList(); });
@@ -1948,5 +1895,4 @@ mark { background: var(--primary-container); color: var(--on-primary-container);
     .catch(() => { state.loading = false; noMcp(); render(); });
 }
 </script>
-<div id="report" data-noi18n aria-hidden="true"></div>
 </body></html>
