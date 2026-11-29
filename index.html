@@ -7,6 +7,7 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-180.png">
 <script src="adapter.js"></script>
+<script src="i18n.js"></script>
 
 <script>try{var u=localStorage.getItem("planner.theme");if(u==="dark"||u==="light")document.documentElement.setAttribute("data-ui",u)}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -509,7 +510,7 @@ mark { background: var(--primary-container); color: var(--on-primary-container);
         <span class="quick"><button type="button" data-d="0">Сегодня</button><button type="button" data-d="1">Завтра</button><button type="button" data-d="7">Через неделю</button></span>
       </label>
       <label>Приоритет
-        <select id="fPrio"><option>Высокий</option><option selected>Средний</option><option>Низкий</option></select>
+        <select id="fPrio"><option value="Высокий">Высокий</option><option value="Средний" selected>Средний</option><option value="Низкий">Низкий</option></select>
       </label>
       <label>Статус
         <select id="fStatus"></select>
