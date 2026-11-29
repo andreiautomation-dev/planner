@@ -18,6 +18,40 @@
    PICTURE: the task list itself as a stack of rounded tonal cards, 14-day due strip above it
    COLOUR and TYPE: tonal scheme from a steel-blue seed; red/amber/green state containers; Roboto Flex + Roboto Mono
    LAYOUT: one column; large title, search bar, connected sort buttons, filter chips, list; FAB on phones */
+/* ---------- PDF report (printed through the browser's «Save as PDF») ---------- */
+#report { display: none; }
+@page { size: A4 portrait; margin: 14mm 12mm 16mm; @bottom-right { content: counter(page) " / " counter(pages); font: 8pt system-ui, sans-serif; color: #777; } }
+@media print {
+  :root, html, body { color-scheme: light !important; background: #fff !important; color: #1a1c1e !important; }
+  body > :not(#report) { display: none !important; }
+  #report { display: block; font: 9.5pt/1.35 system-ui, "Segoe UI", Roboto, Arial, sans-serif; color: #1a1c1e; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  #report h1 { font-size: 17pt; margin: 0 0 2pt; font-weight: 700; }
+  #report h2 { font-size: 11pt; margin: 12pt 0 5pt; font-weight: 700; break-after: avoid; }
+  #report .r-meta { color: #555; margin: 0 0 1pt; }
+  #report .r-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5pt; margin-top: 8pt; }
+  #report .r-card { border: 0.6pt solid #d0d4da; border-radius: 6pt; padding: 5pt 7pt; }
+  #report .r-card b { display: block; font-size: 14pt; font-variant-numeric: tabular-nums; }
+  #report .r-card span { color: #555; font-size: 8.5pt; }
+  #report .r-bar { display: flex; height: 6pt; border-radius: 3pt; overflow: hidden; margin-top: 8pt; background: #e6e9ee; }
+  #report .r-bar i { display: block; }
+  #report table { width: 100%; border-collapse: collapse; }
+  #report th { text-align: left; font-weight: 600; color: #444; font-size: 8.5pt; border-bottom: 1pt solid #1a1c1e; padding: 3pt 4pt; }
+  #report td { padding: 3.5pt 4pt; border-bottom: 0.5pt solid #d9dde2; vertical-align: top; }
+  #report thead { display: table-header-group; }
+  #report tr { break-inside: avoid; }
+  #report .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  #report .nw { white-space: nowrap; }
+  #report .t-title { font-weight: 600; }
+  #report .t-note { color: #666; font-size: 8.5pt; margin-top: 1pt; white-space: pre-wrap; }
+  #report td.k { width: 3pt; padding: 0; }
+  #report tr.done td.k { background: #4caf50; } #report tr.late td.k { background: #d32f2f; }
+  #report tr.today td.k { background: #f0a400; } #report tr.failed td.k { background: #8a8f96; } #report tr.active td.k { background: #5b8fd1; }
+  #report tr.done .t-title { color: #555; }
+  #report .red { color: #c62828; font-weight: 600; }
+  #report .r-legend { margin-top: 6pt; color: #666; font-size: 8pt; }
+  #report .r-legend i { display: inline-block; width: 7pt; height: 7pt; border-radius: 2pt; margin: 0 3pt 0 8pt; vertical-align: -0.5pt; }
+  #report .r-foot { margin-top: 10pt; color: #777; font-size: 8pt; }
+}
 /* Icon style «Двухтон»: 24 grid, 2px round line in the text colour, the main closed shape filled with --icon-fill */
 .ic { width: 22px; height: 22px; flex: 0 0 auto; display: block; stroke-width: 2; overflow: visible; }
 .ic.sm { width: 14px; height: 14px; stroke-width: 2.2; }
@@ -101,7 +135,7 @@ h1 { margin: 0; font-size: clamp(2rem, 6vw, 2.75rem); line-height: 1.1; font-wei
 #theme { width: 48px; height: 48px; padding: 0; }
 #themeTxt { display: none; }
 /* table link: icon only (Material «table_view») */
-#edit.icon-btn { width: 48px; height: 48px; padding: 0; flex: 0 0 48px !important; }
+#edit.icon-btn, #pdfBtn.icon-btn { width: 48px; height: 48px; padding: 0; flex: 0 0 48px !important; }
 :is(.btn, .chip, select, input, textarea, .check, .col):focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
 
 /* add form: dialog-like card */
@@ -489,7 +523,7 @@ mark { background: var(--primary-container); color: var(--on-primary-container);
 }
 </style></head><body>
 <!-- icon set «Двухтон»: see ICONS.md -->
-<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><symbol id="ic-plus" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path fill="none" stroke="currentColor" d="M12 5v14M5 12h14"/></symbol><symbol id="ic-refresh" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path fill="none" stroke="currentColor" d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path fill="none" stroke="currentColor" d="M19.5 4.5v4h-4"/></symbol><symbol id="ic-table" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path style="fill:var(--icon-fill)" stroke="none" d="M3 7a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v3H3z"/><rect fill="none" stroke="currentColor" x="3" y="4" width="18" height="16" rx="3"/><path fill="none" stroke="currentColor" d="M3 10h18M9 10v10M15 10v10"/></symbol><symbol id="ic-auto" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle style="fill:var(--icon-fill)" stroke="none" cx="12" cy="12" r="8"/><path fill="currentColor" stroke="none" d="M12 4a8 8 0 0 1 0 16z"/><circle fill="none" stroke="currentColor" cx="12" cy="12" r="8"/></symbol><symbol id="ic-moon" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path style="fill:var(--icon-fill)" stroke="none" d="M20 14.2A8 8 0 1 1 9.8 4a6.4 6.4 0 0 0 10.2 10.2z"/><path fill="none" stroke="currentColor" d="M20 14.2A8 8 0 1 1 9.8 4a6.4 6.4 0 0 0 10.2 10.2z"/></symbol><symbol id="ic-sun" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle style="fill:var(--icon-fill)" stroke="none" cx="12" cy="12" r="4.5"/><circle fill="none" stroke="currentColor" cx="12" cy="12" r="4.5"/><path fill="none" stroke="currentColor" d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol><symbol id="ic-search" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle style="fill:var(--icon-fill)" stroke="none" cx="10.5" cy="10.5" r="6.5"/><circle fill="none" stroke="currentColor" cx="10.5" cy="10.5" r="6.5"/><path fill="none" stroke="currentColor" d="M15.5 15.5 20 20"/></symbol><symbol id="ic-sort" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path fill="none" stroke="currentColor" d="M4 7h16M4 12h11M4 17h6"/></symbol><symbol id="ic-week" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path style="fill:var(--icon-fill)" stroke="none" d="M3 8a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v2H3z"/><rect fill="none" stroke="currentColor" x="3" y="5" width="18" height="16" rx="3"/><path fill="none" stroke="currentColor" d="M3 10h18M8 3v4M16 3v4M9 15.5l2 2 4-4"/></symbol><symbol id="ic-group" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><rect style="fill:var(--icon-fill)" stroke="none" x="3" y="4" width="18" height="7" rx="2"/><rect fill="none" stroke="currentColor" x="3" y="4" width="18" height="7" rx="2"/><rect fill="none" stroke="currentColor" x="3" y="13" width="18" height="7" rx="2"/></symbol><symbol id="ic-copy" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><rect style="fill:var(--icon-fill)" stroke="none" x="8" y="8" width="12" height="12" rx="3"/><rect fill="none" stroke="currentColor" x="8" y="8" width="12" height="12" rx="3"/><path fill="none" stroke="currentColor" d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol><symbol id="ic-mic" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><rect style="fill:var(--icon-fill)" stroke="none" x="9" y="3" width="6" height="11" rx="3"/><rect fill="none" stroke="currentColor" x="9" y="3" width="6" height="11" rx="3"/><path fill="none" stroke="currentColor" d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></symbol><symbol id="ic-archive" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><rect style="fill:var(--icon-fill)" stroke="none" x="3" y="4" width="18" height="5" rx="2"/><rect fill="none" stroke="currentColor" x="3" y="4" width="18" height="5" rx="2"/><path fill="none" stroke="currentColor" d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9M10 13h4"/></symbol><symbol id="ic-folder" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path style="fill:var(--icon-fill)" stroke="none" d="M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2h7.5A2.5 2.5 0 0 1 21 9.5v7a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 16.5z"/><path fill="none" stroke="currentColor" d="M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2h7.5A2.5 2.5 0 0 1 21 9.5v7a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 16.5z"/></symbol><symbol id="ic-clock" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle style="fill:var(--icon-fill)" stroke="none" cx="12" cy="12" r="8.5"/><circle fill="none" stroke="currentColor" cx="12" cy="12" r="8.5"/><path fill="none" stroke="currentColor" d="M12 7.5V12l3 2"/></symbol><symbol id="ic-chev-l" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path fill="none" stroke="currentColor" d="M14.5 6 8.5 12l6 6"/></symbol><symbol id="ic-chev-r" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path fill="none" stroke="currentColor" d="M9.5 6l6 6-6 6"/></symbol></defs></svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><symbol id="ic-plus" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path fill="none" stroke="currentColor" d="M12 5v14M5 12h14"/></symbol><symbol id="ic-refresh" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path fill="none" stroke="currentColor" d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path fill="none" stroke="currentColor" d="M19.5 4.5v4h-4"/></symbol><symbol id="ic-table" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path style="fill:var(--icon-fill)" stroke="none" d="M3 7a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v3H3z"/><rect fill="none" stroke="currentColor" x="3" y="4" width="18" height="16" rx="3"/><path fill="none" stroke="currentColor" d="M3 10h18M9 10v10M15 10v10"/></symbol><symbol id="ic-auto" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle style="fill:var(--icon-fill)" stroke="none" cx="12" cy="12" r="8"/><path fill="currentColor" stroke="none" d="M12 4a8 8 0 0 1 0 16z"/><circle fill="none" stroke="currentColor" cx="12" cy="12" r="8"/></symbol><symbol id="ic-moon" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path style="fill:var(--icon-fill)" stroke="none" d="M20 14.2A8 8 0 1 1 9.8 4a6.4 6.4 0 0 0 10.2 10.2z"/><path fill="none" stroke="currentColor" d="M20 14.2A8 8 0 1 1 9.8 4a6.4 6.4 0 0 0 10.2 10.2z"/></symbol><symbol id="ic-sun" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle style="fill:var(--icon-fill)" stroke="none" cx="12" cy="12" r="4.5"/><circle fill="none" stroke="currentColor" cx="12" cy="12" r="4.5"/><path fill="none" stroke="currentColor" d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol><symbol id="ic-search" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle style="fill:var(--icon-fill)" stroke="none" cx="10.5" cy="10.5" r="6.5"/><circle fill="none" stroke="currentColor" cx="10.5" cy="10.5" r="6.5"/><path fill="none" stroke="currentColor" d="M15.5 15.5 20 20"/></symbol><symbol id="ic-sort" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path fill="none" stroke="currentColor" d="M4 7h16M4 12h11M4 17h6"/></symbol><symbol id="ic-week" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path style="fill:var(--icon-fill)" stroke="none" d="M3 8a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v2H3z"/><rect fill="none" stroke="currentColor" x="3" y="5" width="18" height="16" rx="3"/><path fill="none" stroke="currentColor" d="M3 10h18M8 3v4M16 3v4M9 15.5l2 2 4-4"/></symbol><symbol id="ic-group" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><rect style="fill:var(--icon-fill)" stroke="none" x="3" y="4" width="18" height="7" rx="2"/><rect fill="none" stroke="currentColor" x="3" y="4" width="18" height="7" rx="2"/><rect fill="none" stroke="currentColor" x="3" y="13" width="18" height="7" rx="2"/></symbol><symbol id="ic-copy" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><rect style="fill:var(--icon-fill)" stroke="none" x="8" y="8" width="12" height="12" rx="3"/><rect fill="none" stroke="currentColor" x="8" y="8" width="12" height="12" rx="3"/><path fill="none" stroke="currentColor" d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol><symbol id="ic-mic" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><rect style="fill:var(--icon-fill)" stroke="none" x="9" y="3" width="6" height="11" rx="3"/><rect fill="none" stroke="currentColor" x="9" y="3" width="6" height="11" rx="3"/><path fill="none" stroke="currentColor" d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></symbol><symbol id="ic-archive" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><rect style="fill:var(--icon-fill)" stroke="none" x="3" y="4" width="18" height="5" rx="2"/><rect fill="none" stroke="currentColor" x="3" y="4" width="18" height="5" rx="2"/><path fill="none" stroke="currentColor" d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9M10 13h4"/></symbol><symbol id="ic-folder" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path style="fill:var(--icon-fill)" stroke="none" d="M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2h7.5A2.5 2.5 0 0 1 21 9.5v7a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 16.5z"/><path fill="none" stroke="currentColor" d="M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2h7.5A2.5 2.5 0 0 1 21 9.5v7a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 16.5z"/></symbol><symbol id="ic-clock" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle style="fill:var(--icon-fill)" stroke="none" cx="12" cy="12" r="8.5"/><circle fill="none" stroke="currentColor" cx="12" cy="12" r="8.5"/><path fill="none" stroke="currentColor" d="M12 7.5V12l3 2"/></symbol><symbol id="ic-chev-l" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path fill="none" stroke="currentColor" d="M14.5 6 8.5 12l6 6"/></symbol><symbol id="ic-chev-r" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path fill="none" stroke="currentColor" d="M9.5 6l6 6-6 6"/></symbol><symbol id="ic-report" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path style="fill:var(--icon-fill)" stroke="none" d="M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path fill="none" stroke="currentColor" d="M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path fill="none" stroke="currentColor" d="M14 3v5h5M9 13h6M9 17h4"/></symbol></defs></svg>
 
 <div class="wrap">
   <header>
@@ -501,6 +535,7 @@ mark { background: var(--primary-container); color: var(--on-primary-container);
       <button class="btn primary" id="addBtn" type="button" aria-label="Новая задача"><svg class="ic" aria-hidden="true" focusable="false"><use href="#ic-plus"/></svg><span class="lbl">Задача</span></button>
       <button class="btn" id="theme" type="button" aria-label="Тема оформления"><span class="ico" aria-hidden="true" id="themeIco"><svg class="ic" aria-hidden="true" focusable="false"><use href="#ic-auto"/></svg></span><span id="themeTxt">Авто</span></button>
       <button class="btn" id="refresh" type="button" aria-label="Обновить"><span class="ico" aria-hidden="true"><svg class="ic" aria-hidden="true" focusable="false"><use href="#ic-refresh"/></svg></span><span class="lbl">Обновить</span></button>
+      <button class="btn icon-btn" id="pdfBtn" type="button" aria-label="Отчёт в PDF" title="Отчёт в PDF"><svg class="ic" aria-hidden="true" focusable="false"><use href="#ic-report"/></svg></button>
       <a class="btn icon-btn" id="edit" href="https://docs.google.com/spreadsheets/d/1R320oDlMzfjUMxhpg8dA8msA5xYZA-Io2s-T4Ljwvas/edit" target="_blank" rel="noopener" aria-label="Открыть Google Таблицу" title="Открыть Google Таблицу"><svg class="ic" aria-hidden="true" focusable="false"><use href="#ic-table"/></svg></a>
     </div>
   </header>
@@ -958,6 +993,109 @@ mark { background: var(--primary-container); color: var(--on-primary-container);
     return row;
   }
 
+  // ---------- PDF report ----------
+  // Builds a print-only page from the tasks currently on screen (same filters, search and sort) and opens
+  // the browser's print dialog, where «Save as PDF» is the destination. Text works in any language, the PDF is vector.
+  const RLANG = (() => { try { return localStorage.getItem("planner.lang") === "en" ? "en" : "ru"; } catch (e) { return "ru"; } })();
+  const RT = RLANG === "en" ? {
+    title: "Task report", made: "Created", src: "Source: Google Sheet «Планировщик задач»", sel: "Selection",
+    filter: "filter", project: "project", allProjects: "all projects", search: "search", day: "date", sort: "sorted by",
+    sum: "Summary", total: "Tasks", done: "Done", open: "Open", late: "Overdue", failed: "Not done", today: "Due today", hours: "Hours",
+    pct: "done", byProj: "By project", noProj: "No project", tasks: "Tasks", col: ["#", "Task", "Project", "Due", "Priority", "Status", "Done on", "Hours"],
+    lateBy: (n) => n + " d overdue", lateDone: (n) => "+" + n + " d", empty: "No tasks match the current filters.",
+    legend: ["open", "today", "overdue", "done", "not done"], file: "Task report",
+    st: { "Новая": "New", "В работе": "In progress", "Ждёт": "Waiting", "Готово": "Done", "Не выполнено": "Not done" },
+    pr: { "Высокий": "High", "Средний": "Medium", "Низкий": "Low" }, h: " h",
+    fl: { active: "Open", late: "Overdue", today: "Today", done: "Done", failed: "Not done", all: "All" },
+  } : {
+    title: "Отчёт по задачам", made: "Сформирован", src: "Источник: Google Таблица «Планировщик задач»", sel: "Выборка",
+    filter: "фильтр", project: "проект", allProjects: "все проекты", search: "поиск", day: "срок", sort: "сортировка",
+    sum: "Сводка", total: "Задач", done: "Готово", open: "Открыто", late: "Просрочено", failed: "Не выполнено", today: "На сегодня", hours: "Часы",
+    pct: "выполнено", byProj: "По проектам", noProj: "Без проекта", tasks: "Задачи", col: ["№", "Задача", "Проект", "Срок", "Приоритет", "Статус", "Выполнено", "Часы"],
+    lateBy: (n) => "−" + n + " дн.", lateDone: (n) => "+" + n + " дн.", empty: "Под текущие фильтры задач нет.",
+    legend: ["в плане", "сегодня", "просрочено", "готово", "не выполнено"], file: "Отчёт по задачам",
+    st: {}, pr: {}, h: " ч", fl: {},
+  };
+  const rH = (h) => (Math.round(h * 100) / 100).toLocaleString(RLANG === "en" ? "en-GB" : "ru-RU") + RT.h;
+  function reportItems() {
+    const fn = FILTERS.find((f) => f[0] === state.filter)?.[2] || (() => true);
+    return scoped().filter(fn).filter((t) => !state.day || bucketOf(t) === state.day).sort(sorter);
+  }
+  function buildReport() {
+    const items = reportItems(), now = new Date();
+    const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
+    const pad = (n) => String(n).padStart(2, "0");
+    const stamp = pad(now.getDate()) + "." + pad(now.getMonth() + 1) + "." + now.getFullYear() + ", " + pad(now.getHours()) + ":" + pad(now.getMinutes());
+    const r = $("report"); r.textContent = "";
+    r.append(el("h1", "", RT.title), el("p", "r-meta", RT.made + ": " + stamp + " · " + RT.src));
+    const fl = FILTERS.find((f) => f[0] === state.filter);
+    const sel = [RT.filter + ": " + (RT.fl[state.filter] || (fl ? fl[1] : state.filter)), RT.project + ": " + (state.project || RT.allProjects)];
+    if (state.q) sel.push(RT.search + ": «" + state.q + "»");
+    if (state.day) sel.push(RT.day + ": " + bucketTitle(state.day));
+    const so = SORTS.find((x) => x.key === state.sort); if (so) sel.push(RT.sort + ": " + (RLANG === "en" ? ({ due: "Due", prio: "Priority", status: "Status", proj: "Project", title: "Title" })[so.key] || so.label : so.label) + (state.dir > 0 ? " ↑" : " ↓"));
+    r.append(el("p", "r-meta", RT.sel + " — " + sel.join(" · ")));
+    // summary
+    const cnt = (k) => items.filter((t) => t.kind === k).length;
+    const done = cnt("done"), failed = cnt("failed"), late = cnt("late"), today = cnt("today"), active = cnt("active");
+    const hrs = items.reduce((a, t) => a + hoursOf(t), 0), pct = items.length ? Math.round(done / items.length * 100) : 0;
+    r.append(el("h2", "", RT.sum));
+    const cards = el("div", "r-cards");
+    [[items.length, RT.total], [done + " · " + pct + " %", RT.done], [active + today + late, RT.open], [late, RT.late], [today, RT.today], [failed, RT.failed], [rH(hrs), RT.hours]]
+      .forEach(([v, l]) => { const c = el("div", "r-card"); c.append(el("b", "", String(v)), el("span", "", l)); cards.append(c); });
+    r.append(cards);
+    if (items.length) {
+      const bar = el("div", "r-bar");
+      [[done, "#4caf50"], [active, "#5b8fd1"], [today, "#f0a400"], [late, "#d32f2f"], [failed, "#8a8f96"]].forEach(([n, c]) => { if (!n) return; const i = el("i"); i.style.width = (n / items.length * 100) + "%"; i.style.background = c; bar.append(i); });
+      r.append(bar);
+    }
+    // by project
+    const by = new Map(); items.forEach((t) => { const k = t["Проект"] || ""; if (!by.has(k)) by.set(k, []); by.get(k).push(t); });
+    if (by.size > 1 || (by.size === 1 && !state.project)) {
+      r.append(el("h2", "", RT.byProj));
+      const tb = el("table"), th = el("thead"), hr = el("tr");
+      [RT.col[2], RT.total, RT.done, "%", RT.late, RT.hours].forEach((h, i) => { const c = el("th", i ? "num" : "", h); hr.append(c); });
+      th.append(hr); tb.append(th); const body = el("tbody");
+      [...by.keys()].sort((a, b) => (a || "￿").localeCompare(b || "￿", "ru")).forEach((k) => {
+        const g = by.get(k), d = g.filter((t) => t.kind === "done").length, l = g.filter((t) => t.kind === "late").length, h = g.reduce((a, t) => a + hoursOf(t), 0);
+        const tr = el("tr"); tr.append(el("td", "", k || RT.noProj), el("td", "num", String(g.length)), el("td", "num", String(d)), el("td", "num", Math.round(d / g.length * 100) + " %"), el("td", "num" + (l ? " red" : ""), l ? String(l) : "—"), el("td", "num", h ? rH(h) : "—"));
+        body.append(tr);
+      });
+      tb.append(body); r.append(tb);
+    }
+    // task list
+    r.append(el("h2", "", RT.tasks + " (" + items.length + ")"));
+    if (!items.length) { r.append(el("p", "r-meta", RT.empty)); }
+    else {
+      const tb = el("table"), th = el("thead"), hr = el("tr"); hr.append(el("th", "", ""));
+      RT.col.forEach((h, i) => hr.append(el("th", i === 0 || i === 7 ? "num" : "", h))); th.append(hr); tb.append(th);
+      const body = el("tbody");
+      items.forEach((t, i) => {
+        const tr = el("tr", t.kind); tr.append(el("td", "k"), el("td", "num", String(i + 1)));
+        const c = el("td"); c.append(el("div", "t-title", t["Задача"] || "—")); if (t["Заметка"]) c.append(el("div", "t-note", t["Заметка"])); tr.append(c);
+        tr.append(el("td", "", t["Проект"] || ""));
+        const due = el("td", "nw", t["Срок"] || "—"); if (t.kind === "late") { due.append(el("br"), el("span", "red", RT.lateBy(-t.diff))); } tr.append(due);
+        tr.append(el("td", "nw", RT.pr[t["Приоритет"]] || t["Приоритет"] || ""), el("td", "nw", RT.st[t["Статус"]] || t["Статус"] || ""));
+        const dn = el("td", "nw", t[DONE_COL] || ""); if (t.lateDone) { dn.append(el("br"), el("span", "red", RT.lateDone(t.lateDone))); } tr.append(dn);
+        tr.append(el("td", "num", hoursOf(t) ? rH(hoursOf(t)) : ""));
+        body.append(tr);
+      });
+      tb.append(body); r.append(tb);
+      const lg = el("div", "r-legend");
+      [["#5b8fd1", 0], ["#f0a400", 1], ["#d32f2f", 2], ["#4caf50", 3], ["#8a8f96", 4]].forEach(([c, k]) => { const i = el("i"); i.style.background = c; lg.append(i, document.createTextNode(RT.legend[k])); });
+      r.append(lg);
+    }
+    if (state.offline && state.cachedAt) r.append(el("p", "r-foot", (RLANG === "en" ? "Offline copy from " : "Копия без связи от ") + state.cachedAt.toLocaleString(RLANG === "en" ? "en-GB" : "ru-RU")));
+    return now;
+  }
+  function printReport() {
+    if (!state.tasks) { toast(RLANG === "en" ? "The tasks are not loaded yet." : "Задачи ещё не загружены."); return; }
+    const now = buildReport(), old = document.title;
+    const pad = (n) => String(n).padStart(2, "0");
+    document.title = RT.file + " " + now.getFullYear() + "-" + pad(now.getMonth() + 1) + "-" + pad(now.getDate()); // default PDF file name
+    const restore = () => { document.title = old; window.removeEventListener("afterprint", restore); };
+    window.addEventListener("afterprint", restore);
+    setTimeout(() => window.print(), 50);
+  }
   function renderList() {
     const list = $("list"); list.textContent = "";
     const empty = (txt) => { const e = document.createElement("div"); e.className = "empty"; e.textContent = txt; list.append(e); };
@@ -1785,6 +1923,7 @@ mark { background: var(--primary-container); color: var(--on-primary-container);
     }
   });
   $("archGo").addEventListener("click", archiveOld);
+  $("pdfBtn").addEventListener("click", printReport);
   $("archNo").addEventListener("click", () => { archConfirm = false; renderArchive(); });
   $("project").addEventListener("change", (e) => { state.project = e.target.value; render(); });
   $("viewBtn").addEventListener("click", () => { state.view = state.view === "week" ? "list" : "week"; state.weekOff = 0; saveView(); renderSort(); renderList(); });
@@ -1809,4 +1948,5 @@ mark { background: var(--primary-container); color: var(--on-primary-container);
     .catch(() => { state.loading = false; noMcp(); render(); });
 }
 </script>
+<div id="report" data-noi18n aria-hidden="true"></div>
 </body></html>

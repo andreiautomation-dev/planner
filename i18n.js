@@ -97,7 +97,7 @@
     "Нет доступа к микрофону. Разрешите микрофон для приложения в настройках телефона.": "No microphone access. Allow the microphone for the app in the phone settings.",
     "Речь не распознана. Нажмите микрофон и говорите сразу.": "No speech recognised. Tap the microphone and start speaking right away.",
     "Для голосового ввода нужен интернет.": "Voice input needs an internet connection.", "Голосовой ввод не сработал. Попробуйте ещё раз.": "Voice input failed. Please try again.", "нет задач": "no tasks",
-    "Вид «Неделя»": "Week view", "Вид «Список»": "List view", "Предыдущая неделя": "Previous week", "Следующая неделя": "Next week", "Сортировка": "Sort",
+    "Отчёт в PDF": "PDF report", "Вид «Неделя»": "Week view", "Вид «Список»": "List view", "Предыдущая неделя": "Previous week", "Следующая неделя": "Next week", "Сортировка": "Sort",
     "В срок — среди выполненных, у которых записана дата выполнения": "On time — among done tasks that have a completion date", "без срока": "no date", "без названия": "untitled", "Без названия": "Untitled",
   };
 
