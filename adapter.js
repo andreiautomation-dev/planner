@@ -68,7 +68,7 @@
     var box = el("form", { class: "cfg", novalidate: "" });
     box.append(
       el("h2", { id: "cfgTitle" }, "Подключение к таблице"),
-      el("p", null, "Вставьте код подключения из скрипта в вашей Google Таблице (функция connectionCode). Можно вставить строку из журнала целиком. Это нужно сделать один раз на этом телефоне.")
+      el("p", null, "Вставьте код подключения: адрес веб-приложения скрипта (оканчивается на /exec), пробел и ключ из журнала функции setup. Это нужно сделать один раз на этом телефоне.")
     );
     var lu = el("label", null, "Код подключения");
     var iu = el("textarea", { id: "cfgUrl", rows: "4", autocomplete: "off", autocapitalize: "off", spellcheck: "false", placeholder: "https://script.google.com/macros/s/…/exec  ключ" });
