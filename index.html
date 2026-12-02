@@ -470,6 +470,9 @@ mark { background: var(--primary-container); color: var(--on-primary-container);
   .note { font-size: 0.8125rem; }
   .actions { flex-wrap: nowrap; }
   .actions .btn:not(#theme) { flex: 1 1 0; min-width: 0; padding-inline: 12px; white-space: nowrap; }
+  /* six round header buttons spread evenly across the full width; they shrink a little on 320 px screens */
+  .actions { justify-content: space-between; gap: 4px; }
+  .actions > :is(#addBtn, #refresh, #theme, #pdfBtn, #edit, #langBtn) { flex: 0 1 48px !important; width: 48px; min-width: 40px; height: auto; aspect-ratio: 1; padding: 0 !important; }
   .lg { display: none; } .sm { display: inline; }
   .viz { border-radius: 24px; padding: 16px; }
   .xl { font-size: 0.6rem; } .xl b { font-size: 0.66rem; }
