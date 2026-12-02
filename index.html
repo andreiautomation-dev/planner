@@ -518,11 +518,11 @@ mark { background: var(--primary-container); color: var(--on-primary-container);
     <h2 id="formTitle">Новая задача</h2>
     <div class="grid">
       <label class="w4">Задача
-        <input type="text" id="fTitle" autocomplete="off" required maxlength="300">
+        <input type="text" id="fTitle" autocomplete="off" autocapitalize="sentences" required maxlength="300">
       </label>
       <label class="w2">Проект
         <select id="fProjSel"></select>
-        <input type="text" id="fProj" autocomplete="off" maxlength="120" placeholder="Название нового проекта" hidden>
+        <input type="text" id="fProj" autocomplete="off" autocapitalize="sentences" maxlength="120" placeholder="Название нового проекта" hidden>
       </label>
       <label class="w2">Срок
         <input type="date" id="fDue">
@@ -538,7 +538,7 @@ mark { background: var(--primary-container); color: var(--on-primary-container);
         <input type="text" id="fHours" inputmode="decimal" autocomplete="off" placeholder="напр. 1,5" maxlength="8">
       </label>
       <label class="w4">Заметка
-        <textarea id="fNote" rows="2" maxlength="1000"></textarea>
+        <textarea id="fNote" rows="2" autocapitalize="sentences" maxlength="1000"></textarea>
       </label>
     </div>
     <p class="err-text" id="fErr" hidden></p>
@@ -1473,12 +1473,15 @@ mark { background: var(--primary-container); color: var(--on-primary-container);
   function isoToRu(v) { const m = v.match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? m[3] + "." + m[2] + "." + m[1] : ""; }
   function ruToIso(d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
 
+  // a sentence starts with a capital letter: "проверить ПЛК" -> "Проверить ПЛК"
+  const capFirst = (s) => s ? s.charAt(0).toLocaleUpperCase() + s.slice(1) : s;
+
   async function addTask(e) {
     e.preventDefault();
     const err = $("fErr"); err.hidden = true;
     const fields = {
-      "Задача": $("fTitle").value.trim(), "Проект": $("fProjSel").value === NEW_PROJ ? $("fProj").value.trim() : $("fProjSel").value, "Срок": isoToRu($("fDue").value),
-      "Приоритет": $("fPrio").value, "Статус": $("fStatus").value || "Новая", "Заметка": $("fNote").value.trim(),
+      "Задача": capFirst($("fTitle").value.trim()), "Проект": $("fProjSel").value === NEW_PROJ ? capFirst($("fProj").value.trim()) : $("fProjSel").value, "Срок": isoToRu($("fDue").value),
+      "Приоритет": $("fPrio").value, "Статус": $("fStatus").value || "Новая", "Заметка": capFirst($("fNote").value.trim()),
       [HOURS_COL]: $("fHours").value.trim().replace(".", ","),
     };
     if (fields[HOURS_COL] && !(parseFloat(fields[HOURS_COL].replace(",", ".")) >= 0)) { err.textContent = "Часы — это число, например 1,5."; err.hidden = false; $("fHours").focus(); return; }
@@ -1800,7 +1803,7 @@ mark { background: var(--primary-container); color: var(--on-primary-container);
         let txt = "";
         for (let i = 0; i < e.results.length; i++) txt += e.results[i][0].transcript;
         txt = txt.trim();
-        if (!base && txt) txt = txt.charAt(0).toUpperCase() + txt.slice(1);
+        if (txt && (!base || /[.!?…]$/.test(base))) txt = txt.charAt(0).toLocaleUpperCase() + txt.slice(1);
         f.value = (base ? base + " " : "") + txt;
       };
       rec.onerror = (e) => {
