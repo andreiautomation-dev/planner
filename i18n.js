@@ -10,19 +10,17 @@
   function setLang(l) { try { localStorage.setItem(KEY, l); } catch (e) {} location.reload(); }
 
   function addSwitch() {
-    var actions = document.querySelector(".actions");
-    if (!actions || document.getElementById("langBtn")) return;
+    var menu = document.getElementById("moreMenu") || document.querySelector(".actions");
+    if (!menu || document.getElementById("langBtn")) return;
     var b = document.createElement("button");
-    b.type = "button"; b.id = "langBtn"; b.className = "btn lang-btn";
-    b.textContent = lang === "en" ? "RU" : "EN";
+    b.type = "button"; b.id = "langBtn"; b.className = "mitem lang-btn"; b.setAttribute("role", "menuitem");
+    var code = document.createElement("span"); code.className = "lang-code"; code.textContent = lang === "en" ? "RU" : "EN";
+    var name = document.createElement("span"); name.className = "ml"; name.textContent = lang === "en" ? "Русский" : "English";
+    b.append(code, name);
     b.setAttribute("aria-label", lang === "en" ? "Переключить на русский" : "Switch to English");
-    b.title = b.getAttribute("aria-label");
     b.setAttribute("data-noi18n", "");
     b.addEventListener("click", function () { setLang(lang === "en" ? "ru" : "en"); });
-    actions.insertBefore(b, document.getElementById("theme") || actions.firstChild);
-    var st = document.createElement("style");
-    st.textContent = ".lang-btn{width:48px;height:48px;padding:0;flex:0 0 48px!important;font-weight:600;letter-spacing:.02em}";
-    document.head.appendChild(st);
+    menu.insertBefore(b, menu.firstChild);
   }
   document.addEventListener("DOMContentLoaded", addSwitch);
   if (lang !== "en") return;
@@ -32,8 +30,10 @@
   // ---------- exact texts ----------
   var D = {
     "Планировщик задач": "Task planner",
+    "Задачи": "Tasks", "Ещё": "More", "Тема": "Theme", "Копия на завтра": "Copy to tomorrow", "Изменить": "Edit",
+    "Снять «Не выполнено»": "Unmark «Not done»", "Снять «Сделано»": "Unmark «Done»", "Высокий приоритет": "High priority",
     "Данные из Google Таблицы «Планировщик задач»": "Data from the Google Sheet «Планировщик задач»",
-    "· обновлено": "· updated", "· без связи, копия от": "· offline, copy from",
+    "· обновлено": "· updated", "Обновлено": "Updated", "· без связи, копия от": "· offline, copy from",
     "Задача": "Task", "Новая задача": "New task", "Изменить задачу": "Edit task", "Копия задачи": "Task copy",
     "Обновить": "Refresh", "Открыть Google Таблицу": "Open Google Sheet", "Тема оформления": "Theme",
     "Авто": "Auto", "Тёмная": "Dark", "Светлая": "Light",
@@ -122,6 +122,7 @@
   }
   var R = [
     [/^Изменить задачу: ([\s\S]*)$/, function (m) { return "Edit task: " + m[1]; }],
+    [/^Подробности: ([\s\S]*)$/, function (m) { return "Details: " + m[1]; }],
     [/^Копировать задачу на завтра: ([\s\S]*)$/, function (m) { return "Copy task to tomorrow: " + m[1]; }],
     [/^(Сделано|Не выполнено|Снять отметку «Сделано»|Снять отметку «Не выполнено»): ([\s\S]*)$/, function (m) { return D[m[1]] + ": " + m[2]; }],
     [/^По запросу «([\s\S]*)» ничего не найдено\.$/, function (m) { return "Nothing found for «" + m[1] + "»."; }],
