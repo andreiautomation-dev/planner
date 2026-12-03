@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Планировщик задач</title>
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#2b3a4a">
+<meta name="theme-color" content="#245a92">
 <link rel="icon" href="icon-192.png?v=2">
 <link rel="apple-touch-icon" href="apple-180.png?v=2">
 <script src="adapter.js"></script>
@@ -23,17 +23,17 @@
 .ic.sm { width: 14px; height: 14px; stroke-width: 2.2; }
 .btn.primary, .view-btn[aria-pressed="true"], .chip.grp.icon[aria-pressed="true"], .mic-btn.on { --icon-fill: rgba(255, 255, 255, 0.28); }
 :root {
-  --icon-fill: #c9d6e4;
-  --primary: #2f4a66; --on-primary: #ffffff; --primary-container: #dde6f0; --on-primary-container: #142233;
-  --secondary-container: #e6e9ed; --on-secondary-container: #1e2a36;
-  --surface: #fbfbfa; --sc-low: #f3f3f1; --sc: #ededea; --sc-high: #e6e6e2; --sc-highest: #deded9;
-  --on-surface: #1e2022; --on-variant: #5c6066; --outline: #8a8e94; --outline-variant: #e1e1dc;
+  --icon-fill: #c6dcf3;
+  --primary: #2b6cb0; --on-primary: #ffffff; --primary-container: #d6e8fb; --on-primary-container: #0d2a4a;
+  --secondary-container: #dceafa; --on-secondary-container: #12304f;
+  --surface: #f7fafe; --sc-low: #edf4fc; --sc: #e4eef9; --sc-high: #d9e7f6; --sc-highest: #cddff2;
+  --on-surface: #16202b; --on-variant: #4a5d73; --outline: #7f93aa; --outline-variant: #d5e2f0;
   --inverse-surface: #2e3135; --inverse-on: #eff0f7; --inverse-primary: #a0cafd;
   --error: #ba1a1a; --error-container: #ffdad6; --on-error-container: #410002;
   --warn: #7a5900; --warn-container: #ffefc2; --on-warn-container: #261a00;
   --ok: #2e7d32; --ok-container: #d6f5d1; --on-ok-container: #0f3a14;
   --f-late: #d64545; --f-today: #d9a21b; --f-active: #4a7fb5; --f-done: #4caf6a; --weekend: #ededea;
-  --bar: #2b3a4a; --on-bar: #ffffff; --bar-btn: rgba(255, 255, 255, 0.14);
+  --bar: #245a92; --on-bar: #ffffff; --bar-btn: rgba(255, 255, 255, 0.16);
   --font-body: "Inter", "Segoe UI", system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
   --spring: cubic-bezier(0.42, 1.67, 0.21, 0.9);
@@ -43,33 +43,33 @@
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]):not([data-ui="light"]) {
-    --icon-fill: #34475c;
-    --primary: #9fbadb; --on-primary: #102030; --primary-container: #2a3a4d; --on-primary-container: #dbe6f3;
-    --secondary-container: #2a2f36; --on-secondary-container: #dbe2ea;
-    --surface: #15171a; --sc-low: #1b1e22; --sc: #202328; --sc-high: #272b31; --sc-highest: #30343b;
-    --on-surface: #e4e6e9; --on-variant: #a6abb3; --outline: #7d828a; --outline-variant: #2c3036;
+    --icon-fill: #24476d;
+    --primary: #8cc2f5; --on-primary: #08213a; --primary-container: #1d3c5e; --on-primary-container: #d6e8fb;
+    --secondary-container: #1f3248; --on-secondary-container: #d6e8fb;
+    --surface: #111822; --sc-low: #16202c; --sc: #1b2735; --sc-high: #22303f; --sc-highest: #2a3a4c;
+    --on-surface: #e3ebf4; --on-variant: #9db1c7; --outline: #6f8399; --outline-variant: #243446;
     --inverse-surface: #e1e2e8; --inverse-on: #2e3135; --inverse-primary: #36618e;
     --error: #ffb4ab; --error-container: #6e1a16; --on-error-container: #ffdad6;
     --warn: #f2c14e; --warn-container: #4a3900; --on-warn-container: #ffe08b;
     --ok: #8bd88a; --ok-container: #1f4423; --on-ok-container: #c2f0bd;
     --f-late: #f06a62; --f-today: #e8b63a; --f-active: #6fa2d6; --f-done: #5cc07a; --weekend: #272b31;
-  --bar: #1f2a36; --on-bar: #e4e6e9; --bar-btn: rgba(255, 255, 255, 0.10);
+  --bar: #173a5f; --on-bar: #e3ebf4; --bar-btn: rgba(255, 255, 255, 0.12);
     --shadow: 0 1px 3px rgba(0,0,0,.5), 0 6px 14px rgba(0,0,0,.35);
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"]:not([data-ui="light"]), :root[data-ui="dark"] {
-    --icon-fill: #34475c;
-  --primary: #9fbadb; --on-primary: #102030; --primary-container: #2a3a4d; --on-primary-container: #dbe6f3;
-  --secondary-container: #2a2f36; --on-secondary-container: #dbe2ea;
-  --surface: #15171a; --sc-low: #1b1e22; --sc: #202328; --sc-high: #272b31; --sc-highest: #30343b;
-  --on-surface: #e4e6e9; --on-variant: #a6abb3; --outline: #7d828a; --outline-variant: #2c3036;
+    --icon-fill: #24476d;
+  --primary: #8cc2f5; --on-primary: #08213a; --primary-container: #1d3c5e; --on-primary-container: #d6e8fb;
+  --secondary-container: #1f3248; --on-secondary-container: #d6e8fb;
+  --surface: #111822; --sc-low: #16202c; --sc: #1b2735; --sc-high: #22303f; --sc-highest: #2a3a4c;
+  --on-surface: #e3ebf4; --on-variant: #9db1c7; --outline: #6f8399; --outline-variant: #243446;
   --inverse-surface: #e1e2e8; --inverse-on: #2e3135; --inverse-primary: #36618e;
   --error: #ffb4ab; --error-container: #6e1a16; --on-error-container: #ffdad6;
   --warn: #f2c14e; --warn-container: #4a3900; --on-warn-container: #ffe08b;
   --ok: #8bd88a; --ok-container: #1f4423; --on-ok-container: #c2f0bd;
   --f-late: #f06a62; --f-today: #e8b63a; --f-active: #6fa2d6; --f-done: #5cc07a; --weekend: #272b31;
-  --bar: #1f2a36; --on-bar: #e4e6e9; --bar-btn: rgba(255, 255, 255, 0.10);
+  --bar: #173a5f; --on-bar: #e3ebf4; --bar-btn: rgba(255, 255, 255, 0.12);
   --shadow: 0 1px 3px rgba(0,0,0,.5), 0 6px 14px rgba(0,0,0,.35);
   color-scheme: dark;
 }
@@ -636,6 +636,24 @@ header.appbar .sub .mono { font-size: 0.7rem; }
 #theme.mitem, #refresh.mitem { width: 100%; height: auto; min-height: 44px; padding: 6px 10px; flex: none !important; font-size: 0.9rem; }
 #addBtn.hbtn { width: 40px; height: 40px; padding: 0; flex: 0 0 40px !important; order: 0; font-size: inherit; }
 @media (prefers-reduced-motion: no-preference) { .mitem.loading .ic { animation: spin 0.9s linear infinite; } }
+
+/* revision 2: «+» and «⋮» beside a shorter search field; tabs fit without scrolling (two rows on phones) */
+.search-row { display: flex; gap: 8px; align-items: center; }
+.search-row .search-wrap { flex: 1 1 auto; min-width: 0; }
+.search-row .hdr-acts { gap: 8px; }
+.search-row .hbtn { width: 42px; height: 42px; border-radius: 8px; background: var(--sc); color: var(--on-surface); --icon-fill: var(--icon-fill); }
+.search-row .hbtn:hover { background: var(--sc-high); }
+.search-row .hbtn.add-h { background: var(--primary); color: var(--on-primary); --icon-fill: rgba(255, 255, 255, 0.28); }
+.search-row .hbtn:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+#addBtn.hbtn { width: 42px; height: 42px; flex: 0 0 42px !important; }
+.tiles { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); overflow: visible; }
+.tile, .tile:first-child, .tile:last-child { min-width: 0; padding: 6px 4px; }
+@media (max-width: 600px) {
+  .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); border-bottom: 0; gap: 0; }
+  .tile, .tile:first-child, .tile:last-child { border-bottom: 1px solid var(--outline-variant); }
+}
+.group-h, .group-h.day-h { background: var(--sc); color: var(--on-variant); }
+.viz { background: var(--sc-low); }
 </style></head><body>
 <!-- icon set «Двухтон»: see ICONS.md -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><symbol id="ic-more" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path fill="none" stroke="currentColor" stroke-width="3" d="M12 5.5v.01M12 12v.01M12 18.5v.01"/></symbol><symbol id="ic-key" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle style="fill:var(--icon-fill)" stroke="none" cx="8" cy="15" r="4.5"/><circle fill="none" stroke="currentColor" cx="8" cy="15" r="4.5"/><path fill="none" stroke="currentColor" d="M11.2 11.8 20 3M16.5 6.5l2.5 2.5M14 9l2 2"/></symbol><symbol id="ic-plus" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path fill="none" stroke="currentColor" d="M12 5v14M5 12h14"/></symbol><symbol id="ic-refresh" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path fill="none" stroke="currentColor" d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path fill="none" stroke="currentColor" d="M19.5 4.5v4h-4"/></symbol><symbol id="ic-table" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path style="fill:var(--icon-fill)" stroke="none" d="M3 7a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v3H3z"/><rect fill="none" stroke="currentColor" x="3" y="4" width="18" height="16" rx="3"/><path fill="none" stroke="currentColor" d="M3 10h18M9 10v10M15 10v10"/></symbol><symbol id="ic-auto" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle style="fill:var(--icon-fill)" stroke="none" cx="12" cy="12" r="8"/><path fill="currentColor" stroke="none" d="M12 4a8 8 0 0 1 0 16z"/><circle fill="none" stroke="currentColor" cx="12" cy="12" r="8"/></symbol><symbol id="ic-moon" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path style="fill:var(--icon-fill)" stroke="none" d="M20 14.2A8 8 0 1 1 9.8 4a6.4 6.4 0 0 0 10.2 10.2z"/><path fill="none" stroke="currentColor" d="M20 14.2A8 8 0 1 1 9.8 4a6.4 6.4 0 0 0 10.2 10.2z"/></symbol><symbol id="ic-sun" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle style="fill:var(--icon-fill)" stroke="none" cx="12" cy="12" r="4.5"/><circle fill="none" stroke="currentColor" cx="12" cy="12" r="4.5"/><path fill="none" stroke="currentColor" d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol><symbol id="ic-search" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle style="fill:var(--icon-fill)" stroke="none" cx="10.5" cy="10.5" r="6.5"/><circle fill="none" stroke="currentColor" cx="10.5" cy="10.5" r="6.5"/><path fill="none" stroke="currentColor" d="M15.5 15.5 20 20"/></symbol><symbol id="ic-sort" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path fill="none" stroke="currentColor" d="M4 7h16M4 12h11M4 17h6"/></symbol><symbol id="ic-week" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path style="fill:var(--icon-fill)" stroke="none" d="M3 8a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v2H3z"/><rect fill="none" stroke="currentColor" x="3" y="5" width="18" height="16" rx="3"/><path fill="none" stroke="currentColor" d="M3 10h18M8 3v4M16 3v4M9 15.5l2 2 4-4"/></symbol><symbol id="ic-group" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><rect style="fill:var(--icon-fill)" stroke="none" x="3" y="4" width="18" height="7" rx="2"/><rect fill="none" stroke="currentColor" x="3" y="4" width="18" height="7" rx="2"/><rect fill="none" stroke="currentColor" x="3" y="13" width="18" height="7" rx="2"/></symbol><symbol id="ic-copy" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><rect style="fill:var(--icon-fill)" stroke="none" x="8" y="8" width="12" height="12" rx="3"/><rect fill="none" stroke="currentColor" x="8" y="8" width="12" height="12" rx="3"/><path fill="none" stroke="currentColor" d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol><symbol id="ic-mic" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><rect style="fill:var(--icon-fill)" stroke="none" x="9" y="3" width="6" height="11" rx="3"/><rect fill="none" stroke="currentColor" x="9" y="3" width="6" height="11" rx="3"/><path fill="none" stroke="currentColor" d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></symbol><symbol id="ic-archive" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><rect style="fill:var(--icon-fill)" stroke="none" x="3" y="4" width="18" height="5" rx="2"/><rect fill="none" stroke="currentColor" x="3" y="4" width="18" height="5" rx="2"/><path fill="none" stroke="currentColor" d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9M10 13h4"/></symbol><symbol id="ic-folder" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path style="fill:var(--icon-fill)" stroke="none" d="M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2h7.5A2.5 2.5 0 0 1 21 9.5v7a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 16.5z"/><path fill="none" stroke="currentColor" d="M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2h7.5A2.5 2.5 0 0 1 21 9.5v7a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 16.5z"/></symbol><symbol id="ic-clock" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle style="fill:var(--icon-fill)" stroke="none" cx="12" cy="12" r="8.5"/><circle fill="none" stroke="currentColor" cx="12" cy="12" r="8.5"/><path fill="none" stroke="currentColor" d="M12 7.5V12l3 2"/></symbol><symbol id="ic-chev-l" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path fill="none" stroke="currentColor" d="M14.5 6 8.5 12l6 6"/></symbol><symbol id="ic-chev-r" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path fill="none" stroke="currentColor" d="M9.5 6l6 6-6 6"/></symbol><symbol id="ic-report" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path style="fill:var(--icon-fill)" stroke="none" d="M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path fill="none" stroke="currentColor" d="M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path fill="none" stroke="currentColor" d="M14 3v5h5M9 13h6M9 17h4"/></symbol></defs></svg>
@@ -645,18 +663,6 @@ header.appbar .sub .mono { font-size: 0.7rem; }
     <div class="bar-t">
       <h1>Задачи</h1>
       <p class="sub" id="sub">Данные из Google Таблицы «Планировщик задач»</p>
-    </div>
-    <div class="hdr-acts">
-      <button class="hbtn add-h" id="addBtn" type="button" aria-label="Новая задача" title="Новая задача"><svg class="ic" aria-hidden="true" focusable="false"><use href="#ic-plus"/></svg></button>
-      <span class="more-wrap">
-        <button class="hbtn" id="moreBtn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="moreMenu" aria-label="Ещё" title="Ещё"><svg class="ic" aria-hidden="true" focusable="false"><use href="#ic-more"/></svg></button>
-        <div class="more" id="moreMenu" role="menu" aria-label="Ещё" hidden>
-          <button class="mitem" id="theme" type="button" role="menuitem"><span class="ico" aria-hidden="true" id="themeIco"><svg class="ic" aria-hidden="true" focusable="false"><use href="#ic-auto"/></svg></span><span class="ml">Тема</span><span class="mv" id="themeTxt">Авто</span></button>
-          <button class="mitem" id="refresh" type="button" role="menuitem"><span class="ico" aria-hidden="true"><svg class="ic" aria-hidden="true" focusable="false"><use href="#ic-refresh"/></svg></span><span class="ml">Обновить</span></button>
-          <button class="mitem" id="pdfBtn" type="button" role="menuitem"><svg class="ic" aria-hidden="true" focusable="false"><use href="#ic-report"/></svg><span class="ml">Отчёт в PDF</span></button>
-          <a class="mitem" id="edit" role="menuitem" href="https://docs.google.com/spreadsheets/d/1R320oDlMzfjUMxhpg8dA8msA5xYZA-Io2s-T4Ljwvas/edit" target="_blank" rel="noopener"><svg class="ic" aria-hidden="true" focusable="false"><use href="#ic-table"/></svg><span class="ml">Открыть Google Таблицу</span></a>
-        </div>
-      </span>
     </div>
   </header>
 
@@ -700,7 +706,21 @@ header.appbar .sub .mono { font-size: 0.7rem; }
 
   <section class="controls" aria-label="Поиск, фильтры и сортировка">
     <div class="tiles" id="filters" role="group" aria-label="Фильтр по состоянию"></div>
-    <div class="search-wrap"><span class="search-ic" aria-hidden="true"><svg class="ic" aria-hidden="true" focusable="false"><use href="#ic-search"/></svg></span><input type="search" class="search" id="q" placeholder="Поиск по задачам" aria-label="Поиск" autocomplete="off"></div>
+    <div class="search-row">
+      <div class="search-wrap"><span class="search-ic" aria-hidden="true"><svg class="ic" aria-hidden="true" focusable="false"><use href="#ic-search"/></svg></span><input type="search" class="search" id="q" placeholder="Поиск" aria-label="Поиск по задачам" autocomplete="off"></div>
+      <div class="hdr-acts">
+        <button class="hbtn add-h" id="addBtn" type="button" aria-label="Новая задача" title="Новая задача"><svg class="ic" aria-hidden="true" focusable="false"><use href="#ic-plus"/></svg></button>
+        <span class="more-wrap">
+          <button class="hbtn" id="moreBtn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="moreMenu" aria-label="Ещё" title="Ещё"><svg class="ic" aria-hidden="true" focusable="false"><use href="#ic-more"/></svg></button>
+          <div class="more" id="moreMenu" role="menu" aria-label="Ещё" hidden>
+            <button class="mitem" id="theme" type="button" role="menuitem"><span class="ico" aria-hidden="true" id="themeIco"><svg class="ic" aria-hidden="true" focusable="false"><use href="#ic-auto"/></svg></span><span class="ml">Тема</span><span class="mv" id="themeTxt">Авто</span></button>
+            <button class="mitem" id="refresh" type="button" role="menuitem"><span class="ico" aria-hidden="true"><svg class="ic" aria-hidden="true" focusable="false"><use href="#ic-refresh"/></svg></span><span class="ml">Обновить</span></button>
+            <button class="mitem" id="pdfBtn" type="button" role="menuitem"><svg class="ic" aria-hidden="true" focusable="false"><use href="#ic-report"/></svg><span class="ml">Отчёт в PDF</span></button>
+            <a class="mitem" id="edit" role="menuitem" href="https://docs.google.com/spreadsheets/d/1R320oDlMzfjUMxhpg8dA8msA5xYZA-Io2s-T4Ljwvas/edit" target="_blank" rel="noopener"><svg class="ic" aria-hidden="true" focusable="false"><use href="#ic-table"/></svg><span class="ml">Открыть Google Таблицу</span></a>
+          </div>
+        </span>
+      </div>
+    </div>
     <div class="ctl-row">
       <select id="project" aria-label="Проект"><option value="">Все проекты</option></select>
       <span class="menu-wrap">
