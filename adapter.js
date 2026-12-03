@@ -120,9 +120,14 @@
   document.addEventListener("DOMContentLoaded", function () {
     var wrap = document.querySelector(".wrap");
     if (wrap) {
-      var b = el("button", { type: "button", class: "cfg-link" }, "Настройки подключения");
+      var menu = document.getElementById("moreMenu");
+      var b = el("button", menu ? { type: "button", class: "mitem", role: "menuitem" } : { type: "button", class: "cfg-link" }, "");
+      if (menu) {
+        b.innerHTML = '<svg class="ic" aria-hidden="true" focusable="false"><use href="#ic-key"/></svg><span class="ml"></span>';
+        b.querySelector(".ml").textContent = "Настройки подключения";
+      } else b.textContent = "Настройки подключения";
       b.addEventListener("click", function () { showSetup(); });
-      wrap.appendChild(b);
+      (menu || wrap).appendChild(b);
       var st = el("style"); st.textContent = css; document.head.appendChild(st);
     }
     if (!configured()) showSetup();
