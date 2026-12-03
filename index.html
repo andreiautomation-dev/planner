@@ -1515,8 +1515,8 @@ header.appbar .sub .upd { display: block; white-space: nowrap; }
     }
   }
 
-  // hours booked on a task count on its completion date (if done) or its due date
-  function hoursDate(t) { return (t.kind === "done" && parseDate(t[DONE_COL])) || t.date; }
+  // hours booked on a task count in the week of its due date; without a due date, in the week it was done
+  function hoursDate(t) { return t.date || (t.kind === "done" && parseDate(t[DONE_COL])) || null; }
   function weekStart(off) { const d = dayDate(0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7) + 7 * off); return d; }
   function renderHours(tasks) {
     const box = $("hoursRow"); box.textContent = "";
