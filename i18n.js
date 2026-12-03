@@ -33,7 +33,7 @@
     "Задачи": "Tasks", "Ещё": "More", "Тема": "Theme", "Копия на завтра": "Copy to tomorrow", "Изменить": "Edit",
     "Снять «Не выполнено»": "Unmark «Not done»", "Снять «Сделано»": "Unmark «Done»", "Высокий приоритет": "High priority",
     "Данные из Google Таблицы «Планировщик задач»": "Data from the Google Sheet «Планировщик задач»",
-    "· обновлено": "· updated", "· без связи, копия от": "· offline, copy from",
+    "· обновлено": "· updated", "Обновлено": "Updated", "· без связи, копия от": "· offline, copy from",
     "Задача": "Task", "Новая задача": "New task", "Изменить задачу": "Edit task", "Копия задачи": "Task copy",
     "Обновить": "Refresh", "Открыть Google Таблицу": "Open Google Sheet", "Тема оформления": "Theme",
     "Авто": "Auto", "Тёмная": "Dark", "Светлая": "Light",
