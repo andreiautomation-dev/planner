@@ -654,6 +654,44 @@ header.appbar .sub .mono { font-size: 0.7rem; }
 }
 .group-h, .group-h.day-h { background: var(--sc); color: var(--on-variant); }
 .viz { background: var(--sc-low); }
+
+/* revision 3: «Пульт» style: plain header with a date, counter tiles, task cards with a status stripe on the left */
+header.appbar { background: var(--surface); color: var(--on-surface); border-bottom: 1px solid var(--outline-variant); padding-block: 10px 8px; }
+body::before { background: var(--surface); }
+header.appbar h1 { font-size: 0.95rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--primary); }
+header.appbar .sub { color: var(--on-variant); opacity: 1; font-size: 0.7rem; }
+.clock { flex: 0 0 auto; font-family: var(--font-mono); font-size: 0.78rem; color: var(--on-variant); white-space: nowrap; align-self: flex-start; padding-top: 2px; }
+@media (min-width: 792px) { header.appbar { border-radius: 0; } }
+/* counters */
+.tiles { gap: 6px; border-bottom: 0; }
+@media (max-width: 600px) { .tiles { gap: 6px; } }
+.tile, .tile:first-child, .tile:last-child {
+  flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 2px; min-height: 58px; padding: 7px 9px;
+  background: var(--sc-low); border: 1px solid var(--outline-variant); border-radius: 6px; box-shadow: none; text-align: left;
+}
+@media (max-width: 600px) { .tile, .tile:first-child, .tile:last-child { border-bottom: 1px solid var(--outline-variant); } }
+.tile b { order: 0; font-size: 1.3rem; line-height: 1.1; color: var(--on-surface); }
+.tile span { order: 1; font-size: 0.62rem; font-weight: 600; letter-spacing: 0.07em; text-transform: uppercase; color: var(--on-variant); }
+.tile.late b { color: var(--f-late); } .tile.today b { color: var(--f-today); } .tile.done b { color: var(--f-done); } .tile.failed b { color: var(--outline); }
+.tile[aria-pressed="true"] { background: var(--primary-container); border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
+.tile[aria-pressed="true"] span { color: var(--on-primary-container); }
+/* task cards */
+.list { gap: 6px; }
+.group-h, .group-h.day-h { background: transparent; border-bottom: 0; padding: 10px 2px 0; letter-spacing: 0.1em; }
+.list .task.task {
+  grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; position: relative; min-height: 0;
+  padding: 9px 10px 9px 16px; background: var(--sc-low); border: 1px solid var(--outline-variant); border-radius: 6px; overflow: hidden;
+}
+.list .task.task::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--st); }
+.list .task.task.open { background: var(--sc); align-items: start; }
+.list .task.failed { --st: var(--outline); }
+.list .task.done .title, .list .task.failed .title { color: var(--on-variant); text-decoration: none; }
+.info-l { grid-column: 1 / -1; font-size: 0.75rem; color: var(--on-variant); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.task.open .info-l { display: none; }
+.due-r .due-chip b, .due-r .due-chip { font-family: var(--font-mono); }
+.task.done .due-r .due-chip { color: var(--f-done); }
+.det { grid-column: 1 / -1; }
+.dbtn.ok-b { color: var(--f-done); font-weight: 600; }
 </style></head><body>
 <!-- icon set «Двухтон»: see ICONS.md -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><symbol id="ic-more" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path fill="none" stroke="currentColor" stroke-width="3" d="M12 5.5v.01M12 12v.01M12 18.5v.01"/></symbol><symbol id="ic-key" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle style="fill:var(--icon-fill)" stroke="none" cx="8" cy="15" r="4.5"/><circle fill="none" stroke="currentColor" cx="8" cy="15" r="4.5"/><path fill="none" stroke="currentColor" d="M11.2 11.8 20 3M16.5 6.5l2.5 2.5M14 9l2 2"/></symbol><symbol id="ic-plus" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path fill="none" stroke="currentColor" d="M12 5v14M5 12h14"/></symbol><symbol id="ic-refresh" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path fill="none" stroke="currentColor" d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path fill="none" stroke="currentColor" d="M19.5 4.5v4h-4"/></symbol><symbol id="ic-table" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path style="fill:var(--icon-fill)" stroke="none" d="M3 7a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v3H3z"/><rect fill="none" stroke="currentColor" x="3" y="4" width="18" height="16" rx="3"/><path fill="none" stroke="currentColor" d="M3 10h18M9 10v10M15 10v10"/></symbol><symbol id="ic-auto" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle style="fill:var(--icon-fill)" stroke="none" cx="12" cy="12" r="8"/><path fill="currentColor" stroke="none" d="M12 4a8 8 0 0 1 0 16z"/><circle fill="none" stroke="currentColor" cx="12" cy="12" r="8"/></symbol><symbol id="ic-moon" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path style="fill:var(--icon-fill)" stroke="none" d="M20 14.2A8 8 0 1 1 9.8 4a6.4 6.4 0 0 0 10.2 10.2z"/><path fill="none" stroke="currentColor" d="M20 14.2A8 8 0 1 1 9.8 4a6.4 6.4 0 0 0 10.2 10.2z"/></symbol><symbol id="ic-sun" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle style="fill:var(--icon-fill)" stroke="none" cx="12" cy="12" r="4.5"/><circle fill="none" stroke="currentColor" cx="12" cy="12" r="4.5"/><path fill="none" stroke="currentColor" d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol><symbol id="ic-search" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle style="fill:var(--icon-fill)" stroke="none" cx="10.5" cy="10.5" r="6.5"/><circle fill="none" stroke="currentColor" cx="10.5" cy="10.5" r="6.5"/><path fill="none" stroke="currentColor" d="M15.5 15.5 20 20"/></symbol><symbol id="ic-sort" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path fill="none" stroke="currentColor" d="M4 7h16M4 12h11M4 17h6"/></symbol><symbol id="ic-week" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path style="fill:var(--icon-fill)" stroke="none" d="M3 8a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v2H3z"/><rect fill="none" stroke="currentColor" x="3" y="5" width="18" height="16" rx="3"/><path fill="none" stroke="currentColor" d="M3 10h18M8 3v4M16 3v4M9 15.5l2 2 4-4"/></symbol><symbol id="ic-group" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><rect style="fill:var(--icon-fill)" stroke="none" x="3" y="4" width="18" height="7" rx="2"/><rect fill="none" stroke="currentColor" x="3" y="4" width="18" height="7" rx="2"/><rect fill="none" stroke="currentColor" x="3" y="13" width="18" height="7" rx="2"/></symbol><symbol id="ic-copy" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><rect style="fill:var(--icon-fill)" stroke="none" x="8" y="8" width="12" height="12" rx="3"/><rect fill="none" stroke="currentColor" x="8" y="8" width="12" height="12" rx="3"/><path fill="none" stroke="currentColor" d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol><symbol id="ic-mic" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><rect style="fill:var(--icon-fill)" stroke="none" x="9" y="3" width="6" height="11" rx="3"/><rect fill="none" stroke="currentColor" x="9" y="3" width="6" height="11" rx="3"/><path fill="none" stroke="currentColor" d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></symbol><symbol id="ic-archive" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><rect style="fill:var(--icon-fill)" stroke="none" x="3" y="4" width="18" height="5" rx="2"/><rect fill="none" stroke="currentColor" x="3" y="4" width="18" height="5" rx="2"/><path fill="none" stroke="currentColor" d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9M10 13h4"/></symbol><symbol id="ic-folder" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path style="fill:var(--icon-fill)" stroke="none" d="M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2h7.5A2.5 2.5 0 0 1 21 9.5v7a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 16.5z"/><path fill="none" stroke="currentColor" d="M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2h7.5A2.5 2.5 0 0 1 21 9.5v7a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 16.5z"/></symbol><symbol id="ic-clock" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle style="fill:var(--icon-fill)" stroke="none" cx="12" cy="12" r="8.5"/><circle fill="none" stroke="currentColor" cx="12" cy="12" r="8.5"/><path fill="none" stroke="currentColor" d="M12 7.5V12l3 2"/></symbol><symbol id="ic-chev-l" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path fill="none" stroke="currentColor" d="M14.5 6 8.5 12l6 6"/></symbol><symbol id="ic-chev-r" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path fill="none" stroke="currentColor" d="M9.5 6l6 6-6 6"/></symbol><symbol id="ic-report" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path style="fill:var(--icon-fill)" stroke="none" d="M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path fill="none" stroke="currentColor" d="M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path fill="none" stroke="currentColor" d="M14 3v5h5M9 13h6M9 17h4"/></symbol></defs></svg>
@@ -664,6 +702,7 @@ header.appbar .sub .mono { font-size: 0.7rem; }
       <h1>Задачи</h1>
       <p class="sub" id="sub">Данные из Google Таблицы «Планировщик задач»</p>
     </div>
+    <span class="clock" id="clock" data-noi18n></span>
   </header>
 
   <div id="notice" hidden></div>
@@ -1086,13 +1125,6 @@ header.appbar .sub .mono { font-size: 0.7rem; }
     row.addEventListener("click", (e) => { if (e.target.closest("button, select, a, input, textarea, [role=button]")) return; toggleOpen(); });
     const done = t.kind === "done", failed = t.kind === "failed";
 
-    const ck = document.createElement("button");
-    ck.type = "button"; ck.className = "check ok sq"; ck.setAttribute("role", "checkbox");
-    ck.setAttribute("aria-checked", String(done || failed));
-    const ckLabel = done ? "Снять отметку «Сделано»" : failed ? "Снять отметку «Не выполнено»" : "Сделано";
-    ck.setAttribute("aria-label", ckLabel + ": " + name); ck.title = ckLabel;
-    ck.disabled = !!t.saving || !canWrite;
-    ck.addEventListener("click", () => toggleTo(t, failed ? FAIL : DONE));
 
     const title = document.createElement("div"); title.className = "title";
     title.tabIndex = 0; title.setAttribute("role", "button"); title.setAttribute("aria-expanded", String(openRows.has(key)));
@@ -1125,13 +1157,21 @@ header.appbar .sub .mono { font-size: 0.7rem; }
     if (t["Заметка"]) { const n = document.createElement("p"); n.className = "note"; highlight(n, t["Заметка"]); det.append(n); }
     const acts = document.createElement("div"); acts.className = "det-acts";
     const act = (txt, fn, cls) => { const b = document.createElement("button"); b.type = "button"; b.className = "dbtn " + (cls || ""); b.textContent = txt; b.disabled = !!t.saving || !canWrite; b.addEventListener("click", fn); acts.append(b); return b; };
+    if (!failed) act(done ? "Снять «Сделано»" : "Сделано", () => toggleTo(t, DONE), "ok-b");
     if (!done) act(failed ? "Снять «Не выполнено»" : "Не выполнено", () => toggleTo(t, FAIL), "fail");
     const cp = act("Копия на завтра", () => copyTask(t));
     cp.setAttribute("aria-label", "Копировать задачу на завтра: " + name);
     act("Изменить", () => editTask(t), "edit-t");
     det.append(acts);
 
-    row.append(ck, title, due, det);
+    const info = document.createElement("div"); info.className = "info-l";
+    const bits = [];
+    if (hoursOf(t)) bits.push(fmtH(hoursOf(t)));
+    if (t["Заметка"]) bits.push(t["Заметка"]);
+    info.textContent = bits.join(" · ");
+    row.append(title, due);
+    if (bits.length) row.append(info);
+    row.append(det);
     return row;
   }
 
@@ -1277,7 +1317,13 @@ header.appbar .sub .mono { font-size: 0.7rem; }
     if (nd) { const e = document.createElement("div"); e.className = "week-foot"; e.textContent = "Без срока: " + nd + " — видны в виде «Список»."; list.append(e); }
   }
 
+  function renderClock() {
+    const d = new Date(), en = document.documentElement.lang === "en";
+    const wd = en ? ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][d.getDay()] : WD[d.getDay()].charAt(0).toUpperCase() + WD[d.getDay()].slice(1);
+    $("clock").textContent = String(d.getDate()).padStart(2, "0") + "." + String(d.getMonth() + 1).padStart(2, "0") + "." + d.getFullYear() + " · " + wd;
+  }
   function renderSub() {
+    renderClock();
     const sub = $("sub"); sub.textContent = "Данные из Google Таблицы «Планировщик задач»";
     if (state.offline && state.cachedAt) {
       sub.append(" · без связи, копия от ");

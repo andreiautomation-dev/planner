@@ -31,7 +31,7 @@
   var D = {
     "Планировщик задач": "Task planner",
     "Задачи": "Tasks", "Ещё": "More", "Тема": "Theme", "Копия на завтра": "Copy to tomorrow", "Изменить": "Edit",
-    "Снять «Не выполнено»": "Unmark «Not done»", "Высокий приоритет": "High priority",
+    "Снять «Не выполнено»": "Unmark «Not done»", "Снять «Сделано»": "Unmark «Done»", "Высокий приоритет": "High priority",
     "Данные из Google Таблицы «Планировщик задач»": "Data from the Google Sheet «Планировщик задач»",
     "· обновлено": "· updated", "· без связи, копия от": "· offline, copy from",
     "Задача": "Task", "Новая задача": "New task", "Изменить задачу": "Edit task", "Копия задачи": "Task copy",
