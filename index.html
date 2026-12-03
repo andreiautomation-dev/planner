@@ -1198,6 +1198,7 @@ header.appbar .sub .upd { display: block; white-space: nowrap; }
 
     const info = document.createElement("div"); info.className = "info-l";
     const bits = [];
+    if (t.saving) bits.push("сохраняю…");
     if (hoursOf(t)) bits.push(fmtH(hoursOf(t)));
     if (t["Заметка"]) bits.push(t["Заметка"]);
     info.textContent = bits.join(" · ");
@@ -1631,6 +1632,8 @@ header.appbar .sub .upd { display: block; white-space: nowrap; }
     const res = await call(SHEETS, "get_values", { spreadsheetId: FILE_ID, range: TAB + "!A1:Z" });
     const p = payloadOf(res);
     if (!p || !Array.isArray(p.values)) throw { code: "parse_error" };
+    const hi = headerIndex(p.values);
+    if (hi >= 0) state.sheetHead = { hi, head: p.values[hi].map(cellStr) };
     return p.values;
   }
 
@@ -1739,6 +1742,17 @@ header.appbar .sub .upd { display: block; white-space: nowrap; }
     if (!fields["Задача"]) { err.textContent = "Введите название задачи."; err.hidden = false; $("fTitle").focus(); return; }
     if (!mcp || state.offline) { err.textContent = state.offline ? "Нет связи с таблицей: сохранить сейчас нельзя." : "Здесь страница не может писать в Google Таблицу."; err.hidden = false; return; }
     if (editing) return saveEdit(fields);
+    // fast path: the column order is known from the last read and no column is missing, so one append is enough;
+    // the form closes at once and the task shows in the list as «сохраняю…» until the sheet confirms
+    const sh = state.sheetHead, need = Object.keys(fields).filter((k) => fields[k] && k !== "Задача");
+    if (sh && state.tasks && need.every((k) => sh.head.includes(k))) {
+      const line = sh.head.map((h) => (h in fields ? fields[h] : ""));
+      while (line.length && line[line.length - 1] === "") line.pop();
+      $("addForm").reset(); $("fStatus").value = "Новая"; $("fPrio").value = "Средний"; $("fProj").hidden = true;
+      closeForm();
+      appendInBackground(fields, line, sh.hi);
+      return;
+    }
     const btn = $("fSave"); btn.disabled = true; btn.textContent = "Сохраняю…"; state.writes++;
     try {
       const rows = await readSheetRows();
@@ -1761,8 +1775,25 @@ header.appbar .sub .upd { display: block; white-space: nowrap; }
     state.writes--; btn.disabled = false; btn.textContent = SAVE_NEW;
   }
 
-  function actionError(err, inForm) {
+  async function appendInBackground(fields, line, hi) {
+    const t = classify(Object.assign({ row: null, saving: true, pending: true }, fields));
+    state.tasks.push(t); state.writes++; render();
+    try {
+      await call(SHEETS, "append_values", { spreadsheetId: FILE_ID, range: TAB + "!A" + (hi + 1), values: [line] });
+      t.saving = false; delete t.pending;
+      state.updatedAt = new Date(); saveCache();
+      toast("Задача добавлена в таблицу");
+    } catch (ex) {
+      state.tasks = (state.tasks || []).filter((x) => x !== t);
+      actionError(ex || {}, false, () => { if (state.tasks) appendInBackground(fields, line, hi); });
+    } finally {
+      state.writes--; render();
+    }
+  }
+
+  function actionError(err, inForm, retry) {
     const show = (kind, text, action) => {
+      if (!action && retry) action = { label: "Повторить", run: retry };
       if (inForm) { const e = $("fErr"); e.textContent = text; e.hidden = false; }
       notice(kind, text, action);
     };
@@ -1874,7 +1905,7 @@ header.appbar .sub .upd { display: block; white-space: nowrap; }
   // last good copy of the list, kept in this browser so the page still shows tasks without a connection
   const CACHE = "planner.cache.v1";
   function saveCache() {
-    try { localStorage.setItem(CACHE, JSON.stringify({ at: Date.now(), tasks: state.tasks.map((t) => { const o = { row: t.row }; COLS.forEach((c) => { o[c] = t[c]; }); return o; }) })); } catch (e) {}
+    try { localStorage.setItem(CACHE, JSON.stringify({ at: Date.now(), tasks: state.tasks.filter((t) => !t.pending).map((t) => { const o = { row: t.row }; COLS.forEach((c) => { o[c] = t[c]; }); return o; }) })); } catch (e) {}
   }
   function readCache() {
     try { const c = JSON.parse(localStorage.getItem(CACHE) || "null"); if (c && Array.isArray(c.tasks)) return c; } catch (e) {}
@@ -1898,7 +1929,8 @@ header.appbar .sub .upd { display: block; white-space: nowrap; }
     try {
       const tasks = await fetchTasks();
       const prevMap = new Map((state.tasks || []).map((t) => [t["Задача"] + "|" + t["Проект"], t.prevStatus]));
-      state.tasks = tasks.map((t) => { const p = prevMap.get(t["Задача"] + "|" + t["Проект"]); if (p) t.prevStatus = p; return classify(t); });
+      const pend = (state.tasks || []).filter((t) => t.pending);
+      state.tasks = tasks.map((t) => { const p = prevMap.get(t["Задача"] + "|" + t["Проект"]); if (p) t.prevStatus = p; return classify(t); }).concat(pend);
       state.updatedAt = new Date();
       retried = false; state.offline = false; state.cachedAt = null;
       saveCache();
@@ -1941,31 +1973,41 @@ header.appbar .sub .upd { display: block; white-space: nowrap; }
     catch (e) { notice("warn", "Откройте меню разрешений артефакта и включите Google Sheets."); return; }
     load();
   }
-  async function saveEdit(fields) {
-    const t = editing, btn = $("fSave");
-    btn.disabled = true; btn.textContent = "Сохраняю…"; state.writes++;
+  // Edit: the form closes at once, the task shows the new values as «сохраняю…»; the row is re-checked and written in the background
+  function saveEdit(fields) {
+    const t = editing;
+    closeForm();
+    editInBackground(t, fields);
+  }
+  async function editInBackground(t, fields) {
+    if (t.saving) return;
+    const KEYS = ["Задача", "Проект", "Срок", "Приоритет", "Статус", "Заметка", HOURS_COL, DONE_COL];
+    const orig = {}; KEYS.forEach((k) => { orig[k] = t[k]; });
+    const was = orig["Статус"], now = fields["Статус"];
+    const stamp = now === DONE && was !== DONE ? isoToRu(ruToIso(new Date())) : was === DONE && now !== DONE ? "" : null;
+    Object.assign(t, fields); if (stamp !== null) t[DONE_COL] = stamp;
+    t.saving = true; state.writes++; classify(t); render();
     try {
-      const { row, head, hi, rows } = await locate(t);
+      const { row, head, hi, rows } = await locate(Object.assign({}, t, orig));
       const line = head.map((h, i) => cellStr((rows[row - 1] || [])[i]));
       const put = (h, v) => { let i = head.indexOf(h); if (i < 0) return false; line[i] = v; return true; };
       if (fields[HOURS_COL] && !head.includes(HOURS_COL)) { await ensureCols(head, hi, [HOURS_COL]); while (line.length < head.length) line.push(""); }
       for (const h of ["Задача", "Проект", "Срок", "Приоритет", "Статус", "Заметка", HOURS_COL]) put(h, fields[h]);
       // completion date follows the status, as with the circles
-      const was = t["Статус"], now = fields["Статус"];
-      if (now === DONE && was !== DONE) {
-        const stamp = isoToRu(ruToIso(new Date()));
-        if (!put(DONE_COL, stamp)) { await ensureCols(head, hi, [DONE_COL]); while (line.length < head.length) line.push(""); put(DONE_COL, stamp); }
-      } else if (was === DONE && now !== DONE) put(DONE_COL, "");
+      if (stamp) { if (!put(DONE_COL, stamp)) { await ensureCols(head, hi, [DONE_COL]); while (line.length < head.length) line.push(""); put(DONE_COL, stamp); } }
+      else if (stamp === "") put(DONE_COL, "");
       await call(SHEETS, "update_values", { spreadsheetId: FILE_ID, range: TAB + "!A" + row + ":" + colLetter(line.length - 1) + row, values: [line] });
-      state.writes--;
-      closeForm();
+      t.row = row; t.saving = false;
+      state.updatedAt = new Date(); saveCache();
       toast("Изменения сохранены");
-      await load(true);
-      return;
+      if (!(state.tasks || []).includes(t)) load(true); // the list was reloaded meanwhile: show the saved row
     } catch (ex) {
-      actionError(ex || {}, true);
+      Object.assign(t, orig); t.saving = false; classify(t);
+      actionError(ex || {}, false, () => editInBackground(t, fields));
+    } finally {
+      if (t.saving) t.saving = false;
+      state.writes--; render();
     }
-    state.writes--; btn.disabled = false; btn.textContent = SAVE_EDIT;
   }
 
   function noMcp() {
