@@ -723,6 +723,11 @@ header.appbar .sub .upd { display: block; white-space: nowrap; }
 .det-acts .dbtn { flex: 1 1 auto; min-width: min-content; min-height: 32px; padding: 2px 8px; font-size: 0.75rem; line-height: 1.15; text-align: center; white-space: nowrap; display: flex; align-items: center; justify-content: center; border-radius: 6px; }
 @media (max-width: 360px) { .det-acts .dbtn { padding: 2px 5px; font-size: 0.7rem; } }
 @media (max-width: 330px) { .det-acts { gap: 3px; } .det-acts .dbtn { padding: 2px 2px; font-size: 0.66rem; } }
+/* saving: the row keeps its look; a small pulsing dot after the title shows the write is on its way */
+.task.saving { opacity: 1; }
+.task.saving .title::after { content: ""; display: inline-block; width: 6px; height: 6px; margin-left: 6px; border-radius: 50%; background: var(--primary); vertical-align: middle; animation: savedot 1s ease-in-out infinite; }
+@keyframes savedot { 50% { opacity: 0.25; } }
+@media (prefers-reduced-motion: reduce) { .task.saving .title::after { animation: none; } }
 </style></head><body>
 <!-- icon set «Двухтон»: see ICONS.md -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><symbol id="ic-more" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path fill="none" stroke="currentColor" stroke-width="3" d="M12 5.5v.01M12 12v.01M12 18.5v.01"/></symbol><symbol id="ic-key" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle style="fill:var(--icon-fill)" stroke="none" cx="8" cy="15" r="4.5"/><circle fill="none" stroke="currentColor" cx="8" cy="15" r="4.5"/><path fill="none" stroke="currentColor" d="M11.2 11.8 20 3M16.5 6.5l2.5 2.5M14 9l2 2"/></symbol><symbol id="ic-plus" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path fill="none" stroke="currentColor" d="M12 5v14M5 12h14"/></symbol><symbol id="ic-refresh" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path fill="none" stroke="currentColor" d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path fill="none" stroke="currentColor" d="M19.5 4.5v4h-4"/></symbol><symbol id="ic-table" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path style="fill:var(--icon-fill)" stroke="none" d="M3 7a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v3H3z"/><rect fill="none" stroke="currentColor" x="3" y="4" width="18" height="16" rx="3"/><path fill="none" stroke="currentColor" d="M3 10h18M9 10v10M15 10v10"/></symbol><symbol id="ic-auto" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle style="fill:var(--icon-fill)" stroke="none" cx="12" cy="12" r="8"/><path fill="currentColor" stroke="none" d="M12 4a8 8 0 0 1 0 16z"/><circle fill="none" stroke="currentColor" cx="12" cy="12" r="8"/></symbol><symbol id="ic-moon" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path style="fill:var(--icon-fill)" stroke="none" d="M20 14.2A8 8 0 1 1 9.8 4a6.4 6.4 0 0 0 10.2 10.2z"/><path fill="none" stroke="currentColor" d="M20 14.2A8 8 0 1 1 9.8 4a6.4 6.4 0 0 0 10.2 10.2z"/></symbol><symbol id="ic-sun" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle style="fill:var(--icon-fill)" stroke="none" cx="12" cy="12" r="4.5"/><circle fill="none" stroke="currentColor" cx="12" cy="12" r="4.5"/><path fill="none" stroke="currentColor" d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol><symbol id="ic-search" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle style="fill:var(--icon-fill)" stroke="none" cx="10.5" cy="10.5" r="6.5"/><circle fill="none" stroke="currentColor" cx="10.5" cy="10.5" r="6.5"/><path fill="none" stroke="currentColor" d="M15.5 15.5 20 20"/></symbol><symbol id="ic-sort" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path fill="none" stroke="currentColor" d="M4 7h16M4 12h11M4 17h6"/></symbol><symbol id="ic-week" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path style="fill:var(--icon-fill)" stroke="none" d="M3 8a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v2H3z"/><rect fill="none" stroke="currentColor" x="3" y="5" width="18" height="16" rx="3"/><path fill="none" stroke="currentColor" d="M3 10h18M8 3v4M16 3v4M9 15.5l2 2 4-4"/></symbol><symbol id="ic-group" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><rect style="fill:var(--icon-fill)" stroke="none" x="3" y="4" width="18" height="7" rx="2"/><rect fill="none" stroke="currentColor" x="3" y="4" width="18" height="7" rx="2"/><rect fill="none" stroke="currentColor" x="3" y="13" width="18" height="7" rx="2"/></symbol><symbol id="ic-copy" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><rect style="fill:var(--icon-fill)" stroke="none" x="8" y="8" width="12" height="12" rx="3"/><rect fill="none" stroke="currentColor" x="8" y="8" width="12" height="12" rx="3"/><path fill="none" stroke="currentColor" d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol><symbol id="ic-mic" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><rect style="fill:var(--icon-fill)" stroke="none" x="9" y="3" width="6" height="11" rx="3"/><rect fill="none" stroke="currentColor" x="9" y="3" width="6" height="11" rx="3"/><path fill="none" stroke="currentColor" d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></symbol><symbol id="ic-archive" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><rect style="fill:var(--icon-fill)" stroke="none" x="3" y="4" width="18" height="5" rx="2"/><rect fill="none" stroke="currentColor" x="3" y="4" width="18" height="5" rx="2"/><path fill="none" stroke="currentColor" d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9M10 13h4"/></symbol><symbol id="ic-folder" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path style="fill:var(--icon-fill)" stroke="none" d="M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2h7.5A2.5 2.5 0 0 1 21 9.5v7a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 16.5z"/><path fill="none" stroke="currentColor" d="M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2h7.5A2.5 2.5 0 0 1 21 9.5v7a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 16.5z"/></symbol><symbol id="ic-clock" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle style="fill:var(--icon-fill)" stroke="none" cx="12" cy="12" r="8.5"/><circle fill="none" stroke="currentColor" cx="12" cy="12" r="8.5"/><path fill="none" stroke="currentColor" d="M12 7.5V12l3 2"/></symbol><symbol id="ic-chev-l" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path fill="none" stroke="currentColor" d="M14.5 6 8.5 12l6 6"/></symbol><symbol id="ic-chev-r" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path fill="none" stroke="currentColor" d="M9.5 6l6 6-6 6"/></symbol><symbol id="ic-report" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path style="fill:var(--icon-fill)" stroke="none" d="M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path fill="none" stroke="currentColor" d="M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path fill="none" stroke="currentColor" d="M14 3v5h5M9 13h6M9 17h4"/></symbol></defs></svg>
@@ -1198,7 +1203,6 @@ header.appbar .sub .upd { display: block; white-space: nowrap; }
 
     const info = document.createElement("div"); info.className = "info-l";
     const bits = [];
-    if (t.saving) bits.push("сохраняю…");
     if (hoursOf(t)) bits.push(fmtH(hoursOf(t)));
     if (t["Заметка"]) bits.push(t["Заметка"]);
     info.textContent = bits.join(" · ");
@@ -1679,12 +1683,42 @@ header.appbar .sub .upd { display: block; white-space: nowrap; }
     head.push(...add);
   }
 
+  // One call to the script: it finds the row itself and writes the fields (Code.gs «save_row»).
+  // Returns the row, or null when the script is older and does not know save_row (then the page reads and writes itself).
+  async function saveRowFast(match, hint, set) {
+    if (state.noSaveRow) return null;
+    let res;
+    try {
+      res = await call(SHEETS, "save_row", { sheet: TAB.replace(/^'|'$/g, ""), match: { "Задача": match["Задача"], "Проект": match["Проект"], "Срок": match["Срок"] }, row: hint || 0, set });
+    } catch (e) {
+      if (e && /Неизвестная операция|save_row/.test(e.message || "")) { state.noSaveRow = true; return null; }
+      throw e;
+    }
+    const p = payloadOf(res);
+    if (!p) throw { code: "parse_error" };
+    if (p.error) throw { code: p.error };
+    return p.row;
+  }
+
   async function setStatus(t, value, opts) {
     if (t.saving || value === t["Статус"]) { render(); return; }
     const prev = t["Статус"];
     t.saving = true; state.writes++;
     t["Статус"] = value; classify(t); render();
     try {
+      const set = { "Статус": value };
+      const hasDone = !!(state.sheetHead && state.sheetHead.head.includes(DONE_COL));
+      const stamp = value === DONE ? isoToRu(ruToIso(new Date())) : "";
+      if (value === DONE || (prev === DONE && hasDone)) set[DONE_COL] = stamp;
+      const fastRow = await saveRowFast(t, t.row, set);
+      if (fastRow) {
+        t.row = fastRow;
+        if (DONE_COL in set) { t[DONE_COL] = stamp; classify(t); }
+        if (prev !== DONE && prev !== FAIL) t.prevStatus = prev;
+        if (!(opts && opts.quiet)) toast(value === DONE ? "Отмечено «Сделано»" : value === FAIL ? "Отмечено «Не выполнено»" : "Статус: " + value, () => setStatus(t, prev, { quiet: true }));
+        state.updatedAt = new Date();
+        return;
+      }
       const { row, head, hi } = await locate(Object.assign({}, t, { "Статус": prev }));
       const si = head.indexOf("Статус");
       if (si < 0) throw { code: "parse_error" };
@@ -1988,6 +2022,19 @@ header.appbar .sub .upd { display: block; white-space: nowrap; }
     Object.assign(t, fields); if (stamp !== null) t[DONE_COL] = stamp;
     t.saving = true; state.writes++; classify(t); render();
     try {
+      const set = {};
+      for (const h of ["Задача", "Проект", "Срок", "Приоритет", "Статус", "Заметка"]) set[h] = fields[h];
+      const head0 = state.sheetHead ? state.sheetHead.head : [];
+      if (fields[HOURS_COL] || head0.includes(HOURS_COL)) set[HOURS_COL] = fields[HOURS_COL] || "";
+      if (stamp) set[DONE_COL] = stamp; else if (stamp === "" && head0.includes(DONE_COL)) set[DONE_COL] = "";
+      const fastRow = await saveRowFast(orig, t.row, set);
+      if (fastRow) {
+        t.row = fastRow; t.saving = false;
+        state.updatedAt = new Date(); saveCache();
+        toast("Изменения сохранены");
+        if (!(state.tasks || []).includes(t)) load(true);
+        return;
+      }
       const { row, head, hi, rows } = await locate(Object.assign({}, t, orig));
       const line = head.map((h, i) => cellStr((rows[row - 1] || [])[i]));
       const put = (h, v) => { let i = head.indexOf(h); if (i < 0) return false; line[i] = v; return true; };

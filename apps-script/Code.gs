@@ -3,7 +3,7 @@
  * Вставляется в Google Таблицу «Планировщик задач»: Расширения → Apps Script.
  *
  * Отвечает на запросы приложения теми же операциями, что использует страница в claude.ai:
- * get_values, update_values, append_values, get_spreadsheet, update_spreadsheet.
+ * get_values, update_values, append_values, save_row, get_spreadsheet, update_spreadsheet.
  * Работает только с этой таблицей и только при верном ключе.
  *
  * Ключ: функция setup → «Выполнить», ключ в журнале. Адрес: Управление развертываниями → URL веб-приложения.
@@ -88,6 +88,9 @@ function handle_(tool, input) {
       return { appended: (input.values || []).length };
     }
 
+    case 'save_row':
+      return saveRow_(ss, input);
+
     case 'get_spreadsheet':
       return { sheets: ss.getSheets().map(function (s) { return { properties: { sheetId: s.getSheetId(), title: s.getName() } }; }) };
 
@@ -113,6 +116,41 @@ function handle_(tool, input) {
     }
   }
   throw new Error('Неизвестная операция: ' + tool);
+}
+
+/**
+ * save_row: find a task's row and write fields in one call (instead of read + write + write from the page).
+ * input: { sheet: 'Задачи', match: { 'Задача': …, 'Проект': …, 'Срок': … }, row: hint (1-based), set: { 'Статус': …, 'Выполнено': … } }
+ * The row is matched on the text the sheet shows; columns from «set» missing in the header are added after the last one.
+ * Returns { row } or { error: 'row_moved' } when no row matches any more.
+ */
+function saveRow_(ss, input) {
+  var sh = ss.getSheetByName(input.sheet || 'Задачи');
+  if (!sh) throw new Error('Нет листа ' + input.sheet);
+  var lastRow = sh.getLastRow(), lastCol = Math.max(sh.getLastColumn(), 1);
+  if (lastRow < 1) return { error: 'parse_error' };
+  var grid = sh.getRange(1, 1, lastRow, lastCol).getDisplayValues();
+  var str = function (v) { return String(v === null || v === undefined ? '' : v).trim(); };
+  var hi = -1;
+  for (var i = 0; i < grid.length; i++) { if (grid[i].map(str).indexOf('Задача') >= 0) { hi = i; break; } }
+  if (hi < 0) return { error: 'parse_error' };
+  var head = grid[hi].map(str);
+  while (head.length && head[head.length - 1] === '') head.pop();
+  var match = input.match || {}, keys = Object.keys(match);
+  var same = function (r) {
+    return r && keys.every(function (k) { var c = head.indexOf(k); return c >= 0 && str(r[c]) === str(match[k]); });
+  };
+  var row = -1, hint = +input.row || 0;
+  if (hint > hi + 1 && hint <= grid.length && same(grid[hint - 1])) row = hint;
+  else for (var j = hi + 1; j < grid.length; j++) { if (same(grid[j])) { row = j + 1; break; } }
+  if (row < 0) return { error: 'row_moved' };
+  var set = input.set || {};
+  Object.keys(set).forEach(function (k) {
+    var c = head.indexOf(k);
+    if (c < 0) { head.push(k); c = head.length - 1; sh.getRange(hi + 1, c + 1).setValue(k); }
+    sh.getRange(row, c + 1).setValue(cell_(set[k] === null || set[k] === undefined ? '' : set[k]));
+  });
+  return { row: row };
 }
 
 /** Text stays text: dates like 26.11.2026 and hours like 1,5 are written as the page sends them. */
