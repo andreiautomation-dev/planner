@@ -1889,7 +1889,11 @@ header.appbar .sub .mono { font-family: var(--font-body); font-size: inherit; }
       case "blocked_by_policy": show("err", "Политика организации запрещает этой странице писать в Google Таблицу."); break;
       case "row_moved": show("warn", "Строка в таблице изменилась с момента загрузки. Обновите список и повторите.", { label: "Обновить", run: () => load() }); break;
       case "parse_error": show("err", "На листе «Задачи» не найден заголовок «Задача» или «Статус». Проверьте, что колонки не переименованы."); break;
-      default: show("err", "Не удалось сохранить в Google Таблицу. Изменение не записано, попробуйте ещё раз.");
+      default: {
+        // keep the generic sentence (it is translated) and add what the script said, so a failure can be traced
+        const why = err.message ? String(err.message).slice(0, 160) : err.code === "network" ? "нет ответа от скрипта" : (err.code || "");
+        show("err", "Не удалось сохранить в Google Таблицу. Изменение не записано, попробуйте ещё раз." + (why ? " (" + why + ")" : ""));
+      }
     }
   }
 

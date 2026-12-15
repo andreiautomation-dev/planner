@@ -122,6 +122,7 @@
   }
   var R = [
     [/^Изменить задачу: ([\s\S]*)$/, function (m) { return "Edit task: " + m[1]; }],
+    [/^Не удалось сохранить в Google Таблицу\. Изменение не записано, попробуйте ещё раз\. \(([\s\S]*)\)$/, function (m) { return "Could not save to the Google Sheet. The change was not written, please try again. (" + m[1] + ")"; }],
     [/^Подробности: ([\s\S]*)$/, function (m) { return "Details: " + m[1]; }],
     [/^Копировать задачу на завтра: ([\s\S]*)$/, function (m) { return "Copy task to tomorrow: " + m[1]; }],
     [/^(Сделано|Не выполнено|Снять отметку «Сделано»|Снять отметку «Не выполнено»): ([\s\S]*)$/, function (m) { return D[m[1]] + ": " + m[2]; }],
