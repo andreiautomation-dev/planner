@@ -1234,7 +1234,9 @@ header.appbar .sub .mono { font-family: var(--font-body); font-size: inherit; }
     const acts = document.createElement("div"); acts.className = "det-acts";
     const act = (txt, fn, cls) => { const b = document.createElement("button"); b.type = "button"; b.className = "dbtn " + (cls || ""); b.textContent = txt; b.disabled = !!t.saving || !canWrite; b.addEventListener("click", fn); acts.append(b); return b; };
     if (!failed) act(done ? "Снять «Сделано»" : "Сделано", () => toggleTo(t, DONE), "ok-b");
-    if (!done) act(failed ? "Снять «Не выполнено»" : "Не выполнено", () => toggleTo(t, FAIL), "fail");
+    // a «Не выполнено» task gets «Сделано» in its place: one tap sets the status to «Готово»
+    if (failed) act("Сделано", () => setStatus(t, DONE), "ok-b");
+    else if (!done) act("Не выполнено", () => toggleTo(t, FAIL), "fail");
     const cp = act("На завтра", () => copyTask(t)); cp.title = "Копия на завтра";
     cp.setAttribute("aria-label", "Копировать задачу на завтра: " + name);
     act("Изменить", () => editTask(t), "edit-t");
