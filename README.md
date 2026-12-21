@@ -20,7 +20,7 @@
 ## Как устроено
 
 ```
-Телефон (index.html + adapter.js)  ──HTTPS POST──►  Apps Script в таблице (apps-script/Code.gs)  ──►  Google Таблица
+Телефон (index.html + app.js + notes.js + adapter.js)  ──HTTPS POST──►  Apps Script в таблице (apps-script/Code.gs)  ──►  Google Таблица
 ```
 
 Страница обращается к таблице операциями `get_values`, `update_values`, `append_values`, `get_spreadsheet`, `update_spreadsheet`. `adapter.js` отправляет их на веб-приложение Apps Script вместе с ключом. Скрипт работает только со своей таблицей и только при верном ключе.
@@ -29,7 +29,10 @@
 
 | Файл | Что это |
 |---|---|
-| `index.html` | Всё приложение: разметка, стили, логика |
+| `index.html` | Разметка страницы и спрайт иконок |
+| `styles.css` | Все стили (светлая и тёмная тема, телефон и ПК) |
+| `app.js` | Задачи: список, неделя, сводка, форма, сохранение в таблицу, напоминания, запуск |
+| `notes.js` | Заметки: лист «Заметки», списки с галочками, офлайн-копия |
 | `adapter.js` | Связь с Apps Script, окно «Подключение к таблице», регистрация service worker |
 | `i18n.js` | Переводы RU / EN |
 | `report.js` | PDF-отчёт |
