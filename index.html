@@ -654,6 +654,9 @@ body.notes-mode .controls, body.notes-mode #viz, body.notes-mode #list { display
 .ni-box::after { content: ""; width: 10px; height: 5px; border: solid var(--on-primary); border-width: 0 0 2px 2px; transform: translateY(-1px) rotate(-45deg); opacity: 0; }
 .ni.on .ni-box { background: var(--primary); border-color: var(--primary); }
 .ni.on .ni-box::after { opacity: 1; }
+.ni.press { background: var(--sc); }
+.ni.editing { cursor: default; background: var(--sc); }
+.ni .ni-in { flex: 1 1 auto; min-width: 0; min-height: 0; height: auto; box-shadow: none; font-size: 1rem; font: inherit; line-height: 1.35; padding: 2px 6px; margin: -3px 0; border: 1px solid var(--primary); border-radius: 6px; background: var(--surface); color: var(--on-surface); }
 .ni-t { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; line-height: 1.35; }
 .ni.on .ni-t { text-decoration: line-through; color: var(--on-variant); }
 .ni.plain { cursor: default; font-weight: 600; }
@@ -2538,8 +2541,37 @@ header.appbar .hd2 { margin-top: 1px; }
       const t = document.createElement("span"); t.className = "ni-t"; t.textContent = m[2];
       r.append(bx, t);
       const toggle = () => { const ls = edLines(); ls[i] = (on ? "[ ] " : "[x] ") + m[2]; setLines(ls); };
-      if (notes.ro) r.setAttribute("aria-disabled", "true"); else r.addEventListener("click", toggle);
-      r.addEventListener("keydown", (e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); toggle(); } });
+      // a long press (a right click on the computer, F2 on the keyboard) opens the item for editing in place
+      const edit = () => {
+        if (r.classList.contains("editing")) return;
+        if (navigator.vibrate) try { navigator.vibrate(20); } catch (e) {}
+        r.classList.add("editing");
+        const inp = document.createElement("input"); inp.type = "text"; inp.className = "ni-in"; inp.value = m[2]; inp.maxLength = 300;
+        inp.setAttribute("aria-label", "Изменить пункт"); inp.autocapitalize = "sentences"; inp.enterKeyHint = "done";
+        t.replaceWith(inp);
+        let done = false;
+        const finish = (save) => {
+          if (done) return; done = true;
+          const v = capFirst(inp.value.trim()), ls = edLines();
+          if (save && v !== m[2]) { if (v) ls[i] = (on ? "[x] " : "[ ] ") + v; else ls.splice(i, 1); }
+          setLines(ls);
+        };
+        inp.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter") { e.preventDefault(); finish(true); } else if (e.key === "Escape") { e.preventDefault(); finish(false); } });
+        inp.addEventListener("blur", () => finish(true));
+        inp.addEventListener("click", (e) => e.stopPropagation());
+        inp.addEventListener("pointerdown", (e) => e.stopPropagation());
+        setTimeout(() => { try { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); } catch (e) {} }, 0);
+      };
+      if (notes.ro) r.setAttribute("aria-disabled", "true");
+      else {
+        let timer = 0, long = false;
+        const clear = () => { clearTimeout(timer); r.classList.remove("press"); };
+        r.addEventListener("pointerdown", (e) => { if (e.button || r.classList.contains("editing")) return; long = false; r.classList.add("press"); timer = setTimeout(() => { long = true; r.classList.remove("press"); edit(); }, 500); });
+        r.addEventListener("pointerup", clear); r.addEventListener("pointerleave", clear); r.addEventListener("pointercancel", clear);
+        r.addEventListener("contextmenu", (e) => { e.preventDefault(); clear(); if (!long) { long = true; edit(); } });
+        r.addEventListener("click", () => { if (r.classList.contains("editing")) return; if (long) { long = false; return; } toggle(); });
+      }
+      r.addEventListener("keydown", (e) => { if (r.classList.contains("editing") || notes.ro) return; if (e.key === " " || e.key === "Enter") { e.preventDefault(); toggle(); } else if (e.key === "F2") { e.preventDefault(); edit(); } });
       box.append(r);
     });
     if (!box.childNodes.length) { const e = document.createElement("div"); e.className = "ni-empty"; e.textContent = "Список пуст. Напишите пункт ниже или скажите его в микрофон."; box.append(e); }
