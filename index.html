@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Планировщик задач</title>
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#245a92">
+<meta name="theme-color" content="#000000">
 <link rel="icon" href="icon-192.png?v=3">
 <link rel="apple-touch-icon" href="apple-180.png?v=3">
 <script src="adapter.js"></script>
@@ -654,6 +654,9 @@ body.notes-mode .controls, body.notes-mode #viz, body.notes-mode #list { display
 .ni-box::after { content: ""; width: 10px; height: 5px; border: solid var(--on-primary); border-width: 0 0 2px 2px; transform: translateY(-1px) rotate(-45deg); opacity: 0; }
 .ni.on .ni-box { background: var(--primary); border-color: var(--primary); }
 .ni.on .ni-box::after { opacity: 1; }
+.ni.press { background: var(--sc); }
+.ni.editing { cursor: default; background: var(--sc); }
+.ni .ni-in { flex: 1 1 auto; min-width: 0; min-height: 0; height: auto; box-shadow: none; font-size: 1rem; font: inherit; line-height: 1.35; padding: 2px 6px; margin: -3px 0; border: 1px solid var(--primary); border-radius: 6px; background: var(--surface); color: var(--on-surface); }
 .ni-t { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; line-height: 1.35; }
 .ni.on .ni-t { text-decoration: line-through; color: var(--on-variant); }
 .ni.plain { cursor: default; font-weight: 600; }
@@ -689,6 +692,29 @@ header.appbar .hd2 { margin-top: 1px; }
 .viz-row { min-height: 0; padding-block: 5px; }
 .viz:not(.open) { gap: 6px; }
 .viz:not(.open) > #stack { margin: -2px 12px 8px; height: 9px; }
+/* compact summary and week view */
+.viz { gap: 6px; }
+.viz.open { padding-bottom: 8px; }
+.keys { gap: 3px; font-size: 0.75rem; }
+.keys > span { padding: 3px 8px; border-radius: 8px; }
+.stats { gap: 4px; }
+.stat { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; column-gap: 6px; row-gap: 1px; padding: 5px 8px; border-radius: 10px; }
+.stat .pct { font-size: 1.1rem; }
+.stat .pct small { font-size: 0.65rem; }
+.stat .sl { font-size: 0.72rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stat .meter, .stat .sd { grid-column: 1 / -1; }
+.stat .sd { font-size: 0.65rem; }
+.ptab .pr { padding-block: 4px; min-height: 0; }
+.hours { gap: 4px; }
+.hcell { padding: 4px 8px !important; border-radius: 8px !important; }
+.cols-wrap { padding-top: 6px; gap: 4px; }
+.cols-title { font-size: 0.7rem; line-height: 1.3; }
+.week-nav { padding: 0 0 2px; gap: 6px; }
+.week-nav > .chip { width: 34px; min-height: 30px; height: 30px; }
+.week-now { min-height: 22px; }
+.group-h.day-h { padding-top: 5px; margin-top: 2px; }
+.group-h.day-h.empty-day { padding-bottom: 4px; }
+.week-foot { padding-top: 8px; }
 </style></head><body>
 <!-- icon set «Двухтон»: see ICONS.md -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><symbol id="ic-more" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path fill="none" stroke="currentColor" stroke-width="3" d="M12 5.5v.01M12 12v.01M12 18.5v.01"/></symbol><symbol id="ic-key" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle style="fill:var(--icon-fill)" stroke="none" cx="8" cy="15" r="4.5"/><circle fill="none" stroke="currentColor" cx="8" cy="15" r="4.5"/><path fill="none" stroke="currentColor" d="M11.2 11.8 20 3M16.5 6.5l2.5 2.5M14 9l2 2"/></symbol><symbol id="ic-plus" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path fill="none" stroke="currentColor" d="M12 5v14M5 12h14"/></symbol><symbol id="ic-refresh" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path fill="none" stroke="currentColor" d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path fill="none" stroke="currentColor" d="M19.5 4.5v4h-4"/></symbol><symbol id="ic-table" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path style="fill:var(--icon-fill)" stroke="none" d="M3 7a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v3H3z"/><rect fill="none" stroke="currentColor" x="3" y="4" width="18" height="16" rx="3"/><path fill="none" stroke="currentColor" d="M3 10h18M9 10v10M15 10v10"/></symbol><symbol id="ic-auto" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle style="fill:var(--icon-fill)" stroke="none" cx="12" cy="12" r="8"/><path fill="currentColor" stroke="none" d="M12 4a8 8 0 0 1 0 16z"/><circle fill="none" stroke="currentColor" cx="12" cy="12" r="8"/></symbol><symbol id="ic-moon" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path style="fill:var(--icon-fill)" stroke="none" d="M20 14.2A8 8 0 1 1 9.8 4a6.4 6.4 0 0 0 10.2 10.2z"/><path fill="none" stroke="currentColor" d="M20 14.2A8 8 0 1 1 9.8 4a6.4 6.4 0 0 0 10.2 10.2z"/></symbol><symbol id="ic-sun" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle style="fill:var(--icon-fill)" stroke="none" cx="12" cy="12" r="4.5"/><circle fill="none" stroke="currentColor" cx="12" cy="12" r="4.5"/><path fill="none" stroke="currentColor" d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol><symbol id="ic-search" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle style="fill:var(--icon-fill)" stroke="none" cx="10.5" cy="10.5" r="6.5"/><circle fill="none" stroke="currentColor" cx="10.5" cy="10.5" r="6.5"/><path fill="none" stroke="currentColor" d="M15.5 15.5 20 20"/></symbol><symbol id="ic-sort" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path fill="none" stroke="currentColor" d="M4 7h16M4 12h11M4 17h6"/></symbol><symbol id="ic-week" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path style="fill:var(--icon-fill)" stroke="none" d="M3 8a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v2H3z"/><rect fill="none" stroke="currentColor" x="3" y="5" width="18" height="16" rx="3"/><path fill="none" stroke="currentColor" d="M3 10h18M8 3v4M16 3v4M9 15.5l2 2 4-4"/></symbol><symbol id="ic-group" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><rect style="fill:var(--icon-fill)" stroke="none" x="3" y="4" width="18" height="7" rx="2"/><rect fill="none" stroke="currentColor" x="3" y="4" width="18" height="7" rx="2"/><rect fill="none" stroke="currentColor" x="3" y="13" width="18" height="7" rx="2"/></symbol><symbol id="ic-copy" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><rect style="fill:var(--icon-fill)" stroke="none" x="8" y="8" width="12" height="12" rx="3"/><rect fill="none" stroke="currentColor" x="8" y="8" width="12" height="12" rx="3"/><path fill="none" stroke="currentColor" d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol><symbol id="ic-mic" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><rect style="fill:var(--icon-fill)" stroke="none" x="9" y="3" width="6" height="11" rx="3"/><rect fill="none" stroke="currentColor" x="9" y="3" width="6" height="11" rx="3"/><path fill="none" stroke="currentColor" d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></symbol><symbol id="ic-archive" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><rect style="fill:var(--icon-fill)" stroke="none" x="3" y="4" width="18" height="5" rx="2"/><rect fill="none" stroke="currentColor" x="3" y="4" width="18" height="5" rx="2"/><path fill="none" stroke="currentColor" d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9M10 13h4"/></symbol><symbol id="ic-folder" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path style="fill:var(--icon-fill)" stroke="none" d="M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2h7.5A2.5 2.5 0 0 1 21 9.5v7a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 16.5z"/><path fill="none" stroke="currentColor" d="M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2h7.5A2.5 2.5 0 0 1 21 9.5v7a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 16.5z"/></symbol><symbol id="ic-clock" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle style="fill:var(--icon-fill)" stroke="none" cx="12" cy="12" r="8.5"/><circle fill="none" stroke="currentColor" cx="12" cy="12" r="8.5"/><path fill="none" stroke="currentColor" d="M12 7.5V12l3 2"/></symbol><symbol id="ic-chev-l" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path fill="none" stroke="currentColor" d="M14.5 6 8.5 12l6 6"/></symbol><symbol id="ic-chev-r" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path fill="none" stroke="currentColor" d="M9.5 6l6 6-6 6"/></symbol><symbol id="ic-pin" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path style="fill:var(--icon-fill)" stroke="none" d="M9 3h6l-1 6 4 4H6l4-4z"/><path fill="none" stroke="currentColor" d="M9 3h6l-1 6 4 4H6l4-4zM12 13v8"/></symbol><symbol id="ic-report" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path style="fill:var(--icon-fill)" stroke="none" d="M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path fill="none" stroke="currentColor" d="M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path fill="none" stroke="currentColor" d="M14 3v5h5M9 13h6M9 17h4"/></symbol></defs></svg>
@@ -2538,8 +2564,37 @@ header.appbar .hd2 { margin-top: 1px; }
       const t = document.createElement("span"); t.className = "ni-t"; t.textContent = m[2];
       r.append(bx, t);
       const toggle = () => { const ls = edLines(); ls[i] = (on ? "[ ] " : "[x] ") + m[2]; setLines(ls); };
-      if (notes.ro) r.setAttribute("aria-disabled", "true"); else r.addEventListener("click", toggle);
-      r.addEventListener("keydown", (e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); toggle(); } });
+      // a long press (a right click on the computer, F2 on the keyboard) opens the item for editing in place
+      const edit = () => {
+        if (r.classList.contains("editing")) return;
+        if (navigator.vibrate) try { navigator.vibrate(20); } catch (e) {}
+        r.classList.add("editing");
+        const inp = document.createElement("input"); inp.type = "text"; inp.className = "ni-in"; inp.value = m[2]; inp.maxLength = 300;
+        inp.setAttribute("aria-label", "Изменить пункт"); inp.autocapitalize = "sentences"; inp.enterKeyHint = "done";
+        t.replaceWith(inp);
+        let done = false;
+        const finish = (save) => {
+          if (done) return; done = true;
+          const v = capFirst(inp.value.trim()), ls = edLines();
+          if (save && v !== m[2]) { if (v) ls[i] = (on ? "[x] " : "[ ] ") + v; else ls.splice(i, 1); }
+          setLines(ls);
+        };
+        inp.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter") { e.preventDefault(); finish(true); } else if (e.key === "Escape") { e.preventDefault(); finish(false); } });
+        inp.addEventListener("blur", () => finish(true));
+        inp.addEventListener("click", (e) => e.stopPropagation());
+        inp.addEventListener("pointerdown", (e) => e.stopPropagation());
+        setTimeout(() => { try { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); } catch (e) {} }, 0);
+      };
+      if (notes.ro) r.setAttribute("aria-disabled", "true");
+      else {
+        let timer = 0, long = false;
+        const clear = () => { clearTimeout(timer); r.classList.remove("press"); };
+        r.addEventListener("pointerdown", (e) => { if (e.button || r.classList.contains("editing")) return; long = false; r.classList.add("press"); timer = setTimeout(() => { long = true; r.classList.remove("press"); edit(); }, 500); });
+        r.addEventListener("pointerup", clear); r.addEventListener("pointerleave", clear); r.addEventListener("pointercancel", clear);
+        r.addEventListener("contextmenu", (e) => { e.preventDefault(); clear(); if (!long) { long = true; edit(); } });
+        r.addEventListener("click", () => { if (r.classList.contains("editing")) return; if (long) { long = false; return; } toggle(); });
+      }
+      r.addEventListener("keydown", (e) => { if (r.classList.contains("editing") || notes.ro) return; if (e.key === " " || e.key === "Enter") { e.preventDefault(); toggle(); } else if (e.key === "F2") { e.preventDefault(); edit(); } });
       box.append(r);
     });
     if (!box.childNodes.length) { const e = document.createElement("div"); e.className = "ni-empty"; e.textContent = "Список пуст. Напишите пункт ниже или скажите его в микрофон."; box.append(e); }
