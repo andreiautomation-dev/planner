@@ -2278,6 +2278,8 @@ header.appbar .hd2 { margin-top: 1px; }
     wrap.append(b);
     // one tap turns the mic on and it records as one continuous session (no restarts, so no repeated beeps);
     // the second tap turns it off. The phone itself ends the session only after a long silence.
+    // typing a correction stops the mic, so the next words do not overwrite the edit
+    f.addEventListener("input", (e) => { if (e.isTrusted && micRec && micRec.__btn === b) stopMic(); });
     b.addEventListener("click", () => {
       if (micRec && micRec.__btn === b) { micRec.stop(); return; }
       stopMic();
@@ -2544,6 +2546,7 @@ header.appbar .hd2 { margin-top: 1px; }
   }
   // «хлеб, молоко, яйца» becomes three items
   function addItems() {
+    stopMic(); // the dictated text is final once «+» is pressed
     const v = $("neItem").value.trim(); if (!v) return;
     const items = v.split(/\s*[,;]\s*/).map((s1) => capFirst(s1.trim())).filter(Boolean);
     setLines(edLines().filter((l, i, a) => l.trim() || i < a.length - 1).concat(items.map((s1) => "[ ] " + s1)));
@@ -2552,7 +2555,6 @@ header.appbar .hd2 { margin-top: 1px; }
     try { $("neItem").focus({ preventScroll: true }); } catch (e) {}
   }
   $("neItemAdd").addEventListener("click", addItems);
-  $("neItem").__onPhrase = addItems;
   $("neItem").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); addItems(); } });
   $("neClear").addEventListener("click", () => {
     const before = $("neText").value;
