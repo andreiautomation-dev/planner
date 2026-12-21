@@ -845,6 +845,11 @@ body.notes-mode .controls, body.notes-mode #viz, body.notes-mode #list { display
 .ne-add-btn { flex: 0 0 auto; width: 44px; height: 42px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 10px; background: var(--primary); color: var(--on-primary); --icon-fill: rgba(255, 255, 255, 0.28); cursor: pointer; }
 .ne-hint { margin: 0; font-size: 0.75rem; color: var(--outline); }
 .ne-hint[hidden] { display: none; }
+.ne-ask { position: absolute; left: 12px; right: 12px; bottom: max(72px, calc(60px + env(safe-area-inset-bottom))); z-index: 2; padding: 14px; border-radius: 14px; background: var(--sc-high); color: var(--on-surface); box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 6px; }
+.ne-ask[hidden] { display: none; }
+.ne-ask p { margin: 0; font-weight: 600; }
+.ne-ask .ne-ask-item { font-weight: 400; color: var(--on-variant); overflow-wrap: anywhere; }
+.ne-ask-acts { display: flex; gap: 8px; justify-content: flex-end; margin-top: 6px; }
 .note-ed:not([hidden]) ~ .toast { z-index: 60; }
 .note-ed:not([hidden]) ~ .toast:not(.anchored) { bottom: calc(72px + env(safe-area-inset-bottom, 0px)); }
 .note-ed.list-mode .mic-wrap.ta { display: none; }
@@ -854,6 +859,22 @@ body.notes-mode .controls, body.notes-mode #viz, body.notes-mode #list { display
 .nc-pin .ic { width: 16px; height: 16px; }
 .nc-cnt { flex: 0 0 auto; font-family: var(--font-mono); font-size: 0.75rem; color: var(--on-variant); padding: 1px 7px; border-radius: 9px; background: var(--sc); }
 .note-card.pinned { border-left-color: var(--f-today); }
+/* revision 16: compact top block: smaller header, tabs, tiles, control row and the collapsed summary */
+.wrap { gap: 8px; }
+header.appbar { padding-block: 6px 5px; }
+header.appbar .hd2 { margin-top: 1px; }
+.tabs { margin: 0; padding: 3px; border-radius: 10px; }
+.tabs button { min-height: 28px; border-radius: 8px; font-size: 0.85rem; }
+.tiles { gap: 3px; }
+.tiles .tile, .tiles .tile:first-child, .tiles .tile:last-child { min-height: 0; padding-block: 3px; }
+.tiles .tile b { font-size: 1.1rem; }
+.ctl-row .chip, .ctl-row #project, .ctl-row .chip.grp.icon { min-height: 34px; height: 34px; }
+.ctl-row .chip.icon, .ctl-row .chip.grp.icon { width: 38px; }
+.ctl-row #addBtn.hbtn { width: 36px; height: 34px; flex: 0 0 36px !important; }
+.ctl-row #moreBtn.hbtn { height: 34px; }
+.viz-row { min-height: 0; padding-block: 5px; }
+.viz:not(.open) { gap: 6px; }
+.viz:not(.open) > #stack { margin: -2px 12px 8px; height: 9px; }
 </style></head><body>
 <!-- icon set «Двухтон»: see ICONS.md -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><symbol id="ic-more" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path fill="none" stroke="currentColor" stroke-width="3" d="M12 5.5v.01M12 12v.01M12 18.5v.01"/></symbol><symbol id="ic-key" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle style="fill:var(--icon-fill)" stroke="none" cx="8" cy="15" r="4.5"/><circle fill="none" stroke="currentColor" cx="8" cy="15" r="4.5"/><path fill="none" stroke="currentColor" d="M11.2 11.8 20 3M16.5 6.5l2.5 2.5M14 9l2 2"/></symbol><symbol id="ic-plus" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path fill="none" stroke="currentColor" d="M12 5v14M5 12h14"/></symbol><symbol id="ic-refresh" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path fill="none" stroke="currentColor" d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path fill="none" stroke="currentColor" d="M19.5 4.5v4h-4"/></symbol><symbol id="ic-table" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path style="fill:var(--icon-fill)" stroke="none" d="M3 7a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v3H3z"/><rect fill="none" stroke="currentColor" x="3" y="4" width="18" height="16" rx="3"/><path fill="none" stroke="currentColor" d="M3 10h18M9 10v10M15 10v10"/></symbol><symbol id="ic-auto" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle style="fill:var(--icon-fill)" stroke="none" cx="12" cy="12" r="8"/><path fill="currentColor" stroke="none" d="M12 4a8 8 0 0 1 0 16z"/><circle fill="none" stroke="currentColor" cx="12" cy="12" r="8"/></symbol><symbol id="ic-moon" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path style="fill:var(--icon-fill)" stroke="none" d="M20 14.2A8 8 0 1 1 9.8 4a6.4 6.4 0 0 0 10.2 10.2z"/><path fill="none" stroke="currentColor" d="M20 14.2A8 8 0 1 1 9.8 4a6.4 6.4 0 0 0 10.2 10.2z"/></symbol><symbol id="ic-sun" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle style="fill:var(--icon-fill)" stroke="none" cx="12" cy="12" r="4.5"/><circle fill="none" stroke="currentColor" cx="12" cy="12" r="4.5"/><path fill="none" stroke="currentColor" d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol><symbol id="ic-search" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle style="fill:var(--icon-fill)" stroke="none" cx="10.5" cy="10.5" r="6.5"/><circle fill="none" stroke="currentColor" cx="10.5" cy="10.5" r="6.5"/><path fill="none" stroke="currentColor" d="M15.5 15.5 20 20"/></symbol><symbol id="ic-sort" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path fill="none" stroke="currentColor" d="M4 7h16M4 12h11M4 17h6"/></symbol><symbol id="ic-week" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path style="fill:var(--icon-fill)" stroke="none" d="M3 8a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v2H3z"/><rect fill="none" stroke="currentColor" x="3" y="5" width="18" height="16" rx="3"/><path fill="none" stroke="currentColor" d="M3 10h18M8 3v4M16 3v4M9 15.5l2 2 4-4"/></symbol><symbol id="ic-group" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><rect style="fill:var(--icon-fill)" stroke="none" x="3" y="4" width="18" height="7" rx="2"/><rect fill="none" stroke="currentColor" x="3" y="4" width="18" height="7" rx="2"/><rect fill="none" stroke="currentColor" x="3" y="13" width="18" height="7" rx="2"/></symbol><symbol id="ic-copy" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><rect style="fill:var(--icon-fill)" stroke="none" x="8" y="8" width="12" height="12" rx="3"/><rect fill="none" stroke="currentColor" x="8" y="8" width="12" height="12" rx="3"/><path fill="none" stroke="currentColor" d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol><symbol id="ic-mic" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><rect style="fill:var(--icon-fill)" stroke="none" x="9" y="3" width="6" height="11" rx="3"/><rect fill="none" stroke="currentColor" x="9" y="3" width="6" height="11" rx="3"/><path fill="none" stroke="currentColor" d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></symbol><symbol id="ic-archive" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><rect style="fill:var(--icon-fill)" stroke="none" x="3" y="4" width="18" height="5" rx="2"/><rect fill="none" stroke="currentColor" x="3" y="4" width="18" height="5" rx="2"/><path fill="none" stroke="currentColor" d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9M10 13h4"/></symbol><symbol id="ic-folder" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path style="fill:var(--icon-fill)" stroke="none" d="M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2h7.5A2.5 2.5 0 0 1 21 9.5v7a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 16.5z"/><path fill="none" stroke="currentColor" d="M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2h7.5A2.5 2.5 0 0 1 21 9.5v7a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 16.5z"/></symbol><symbol id="ic-clock" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle style="fill:var(--icon-fill)" stroke="none" cx="12" cy="12" r="8.5"/><circle fill="none" stroke="currentColor" cx="12" cy="12" r="8.5"/><path fill="none" stroke="currentColor" d="M12 7.5V12l3 2"/></symbol><symbol id="ic-chev-l" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path fill="none" stroke="currentColor" d="M14.5 6 8.5 12l6 6"/></symbol><symbol id="ic-chev-r" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path fill="none" stroke="currentColor" d="M9.5 6l6 6-6 6"/></symbol><symbol id="ic-pin" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path style="fill:var(--icon-fill)" stroke="none" d="M9 3h6l-1 6 4 4H6l4-4z"/><path fill="none" stroke="currentColor" d="M9 3h6l-1 6 4 4H6l4-4zM12 13v8"/></symbol><symbol id="ic-report" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path style="fill:var(--icon-fill)" stroke="none" d="M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path fill="none" stroke="currentColor" d="M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path fill="none" stroke="currentColor" d="M14 3v5h5M9 13h6M9 17h4"/></symbol></defs></svg>
@@ -994,6 +1015,11 @@ body.notes-mode .controls, body.notes-mode #viz, body.notes-mode #list { display
   <div class="ne-add" id="neAddRow" hidden>
     <input type="text" id="neItem" placeholder="Новый пункт" aria-label="Новый пункт" autocomplete="off" autocapitalize="sentences" enterkeyhint="enter" maxlength="300">
     <button type="button" class="ne-add-btn" id="neItemAdd" aria-label="Добавить пункт" title="Добавить пункт"><svg class="ic" aria-hidden="true" focusable="false"><use href="#ic-plus"/></svg></button>
+  </div>
+  <div class="ne-ask" id="neAsk" role="alertdialog" aria-labelledby="neAskT" hidden>
+    <p id="neAskT">Сделать задачей на сегодня?</p>
+    <p class="ne-ask-item" id="neAskItem" data-noi18n></p>
+    <div class="ne-ask-acts"><button type="button" class="btn" id="neAskNo">Отмена</button><button type="button" class="btn primary" id="neAskYes">Создать задачу</button></div>
   </div>
   <p class="ne-hint" id="neHint" hidden>Удерживайте пункт, чтобы сделать из него задачу на сегодня.</p>
   <textarea id="neText" class="ne-text" placeholder="Текст заметки" autocapitalize="sentences"></textarea>
@@ -2405,7 +2431,7 @@ body.notes-mode .controls, body.notes-mode #viz, body.notes-mode #list { display
   // ---------- voice input (Web Speech API; Chrome on Android and desktop) ----------
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   let micRec = null;
-  function stopMic() { if (micRec) { try { micRec.abort(); } catch (e) {} micRec = null; } }
+  function stopMic() { if (micRec) { const m = micRec; micRec = null; try { m.abort(); } catch (e) {} if (m.__btn) { m.__btn.classList.remove("on"); m.__btn.setAttribute("aria-label", "Голосовой ввод"); m.__btn.title = "Голосовой ввод"; } } }
   function setupMic(id) {
     const f = $(id), wrap = document.createElement("div");
     wrap.className = "mic-wrap" + (f.tagName === "TEXTAREA" ? " ta" : "");
@@ -2415,36 +2441,52 @@ body.notes-mode .controls, body.notes-mode #viz, body.notes-mode #list { display
     const b = document.createElement("button");
     b.type = "button"; b.innerHTML = ICON("mic"); b.className = "mic-btn"; b.setAttribute("aria-label", "Голосовой ввод"); b.title = "Голосовой ввод";
     wrap.append(b);
+    // one tap turns the mic on, it keeps listening through pauses (the phone ends each recognition after a short silence,
+    // so a new one starts at once), the second tap turns it off
     b.addEventListener("click", () => {
-      if (micRec && micRec.__btn === b) { micRec.stop(); return; }
+      if (micRec && micRec.__btn === b) { stopMic(); return; }
       stopMic();
-      const rec = new SR();
-      let en = false; try { en = localStorage.getItem("planner.lang") === "en"; } catch (e) {}
-      rec.lang = en ? "en-US" : "ru-RU"; rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1;
-      rec.__btn = b; micRec = rec;
-      const base = f.value.trim(), err = (f.closest("form") && f.closest("form").querySelector(".err-text")) || $("fErr");
+      const err = (f.closest("form") && f.closest("form").querySelector(".err-text")) || $("fErr");
       err.hidden = true;
-      b.classList.add("on"); b.setAttribute("aria-label", "Остановить запись"); b.title = "Остановить запись";
-      rec.onresult = (e) => {
-        let txt = "";
-        for (let i = 0; i < e.results.length; i++) txt += e.results[i][0].transcript;
-        txt = txt.trim();
-        if (txt && (!base || /[.!?…]$/.test(base))) txt = txt.charAt(0).toLocaleUpperCase() + txt.slice(1);
-        f.value = (base ? base + " " : "") + txt;
+      const sess = { __btn: b, on: true, rec: null, abort() { this.on = false; if (this.rec) try { this.rec.abort(); } catch (e) {} } };
+      micRec = sess;
+      const setOn = (on) => { b.classList.toggle("on", on); b.setAttribute("aria-label", on ? "Остановить запись" : "Голосовой ввод"); b.title = b.getAttribute("aria-label"); };
+      const finish = () => { sess.on = false; if (micRec === sess) micRec = null; setOn(false); };
+      let fails = 0;
+      const startOne = () => {
+        if (!sess.on) return;
+        const rec = new SR(); sess.rec = rec;
+        let en = false; try { en = localStorage.getItem("planner.lang") === "en"; } catch (e) {}
+        rec.lang = en ? "en-US" : "ru-RU"; rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1;
+        const base = f.value.replace(/\s+$/, "");
+        let heard = false;
+        rec.onresult = (e) => {
+          let txt = "";
+          for (let i = 0; i < e.results.length; i++) txt += e.results[i][0].transcript;
+          txt = txt.trim(); if (!txt) return;
+          heard = true; fails = 0;
+          if (!base.trim() || /[.!?…\n]$/.test(base)) txt = txt.charAt(0).toLocaleUpperCase() + txt.slice(1);
+          f.value = (base ? base + (/\n$/.test(base) ? "" : " ") : "") + txt;
+          f.dispatchEvent(new Event("input", { bubbles: true }));
+        };
+        rec.onerror = (e) => {
+          if (e.error === "aborted" || e.error === "no-speech") return; // silence: just listen again
+          if (e.error === "not-allowed" || e.error === "service-not-allowed" || e.error === "network" || e.error === "audio-capture") {
+            err.textContent = e.error === "network" ? "Для голосового ввода нужен интернет." : "Нет доступа к микрофону. Разрешите микрофон для приложения в настройках телефона.";
+            err.hidden = false; sess.on = false;
+          }
+        };
+        rec.onend = () => {
+          if (heard && f.__onPhrase) f.__onPhrase(); // the list field: every phrase becomes its own item
+          if (!sess.on) { finish(); return; }
+          fails = heard ? 0 : fails + 1;
+          if (fails > 40) { finish(); return; } // about a few minutes of silence: switch off by itself
+          setTimeout(startOne, 150);
+        };
+        try { rec.start(); } catch (e) { finish(); }
       };
-      rec.onerror = (e) => {
-        if (e.error === "aborted") return;
-        err.textContent = e.error === "not-allowed" || e.error === "service-not-allowed"
-          ? "Нет доступа к микрофону. Разрешите микрофон для приложения в настройках телефона."
-          : e.error === "no-speech" ? "Речь не распознана. Нажмите микрофон и говорите сразу."
-          : e.error === "network" ? "Для голосового ввода нужен интернет." : "Голосовой ввод не сработал. Попробуйте ещё раз.";
-        err.hidden = false;
-      };
-      rec.onend = () => {
-        if (micRec === rec) micRec = null;
-        b.classList.remove("on"); b.setAttribute("aria-label", "Голосовой ввод"); b.title = "Голосовой ввод";
-      };
-      try { rec.start(); } catch (e) { rec.onend(); }
+      setOn(true);
+      startOne();
     });
   }
 
@@ -2591,10 +2633,10 @@ body.notes-mode .controls, body.notes-mode #viz, body.notes-mode #list { display
     $("noteEd").hidden = false; document.body.classList.add("modal");
     if (!x) setTimeout(() => { try { $("neTitle").focus({ preventScroll: true }); } catch (e) {} }, 60);
   }
-  function closeNote() { stopMic(); $("noteEd").hidden = true; document.body.classList.remove("modal"); notes.open = null; }
+  function closeNote() { stopMic(); $("neAsk").hidden = true; $("noteEd").hidden = true; document.body.classList.remove("modal"); notes.open = null; }
   // «Назад» keeps what was changed, the same as «Сохранить»: ticks in a shopping list must not be lost
   $("neBack").addEventListener("click", () => commitNote(true));
-  $("noteEd").addEventListener("keydown", (e) => { if (e.key === "Escape") commitNote(true); });
+  $("noteEd").addEventListener("keydown", (e) => { if (e.key !== "Escape") return; if (!$("neAsk").hidden) { $("neAsk").hidden = true; return; } commitNote(true); });
 
   // the sheet is made on the first note: header row, then rows below it
   async function ensureNotesSheet() {
@@ -2657,9 +2699,9 @@ body.notes-mode .controls, body.notes-mode #viz, body.notes-mode #list { display
       // a long press (or a right click on the computer) makes the item a task for today
       let timer = 0, long = false;
       const clear = () => { clearTimeout(timer); r.classList.remove("press"); };
-      r.addEventListener("pointerdown", (e) => { if (e.button) return; long = false; r.classList.add("press"); timer = setTimeout(() => { long = true; r.classList.remove("press"); itemToTask(m[2]); }, 550); });
+      r.addEventListener("pointerdown", (e) => { if (e.button) return; long = false; r.classList.add("press"); timer = setTimeout(() => { long = true; r.classList.remove("press"); askTask(m[2]); }, 550); });
       r.addEventListener("pointerup", clear); r.addEventListener("pointerleave", clear); r.addEventListener("pointercancel", clear);
-      r.addEventListener("contextmenu", (e) => { e.preventDefault(); if (!long) { clear(); long = true; itemToTask(m[2]); } });
+      r.addEventListener("contextmenu", (e) => { e.preventDefault(); if (!long) { clear(); long = true; askTask(m[2]); } });
       r.addEventListener("click", () => { if (long) { long = false; return; } toggle(); });
       r.addEventListener("keydown", (e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); toggle(); } });
       box.append(r);
@@ -2676,14 +2718,24 @@ body.notes-mode .controls, body.notes-mode #viz, body.notes-mode #list { display
     try { $("neItem").focus({ preventScroll: true }); } catch (e) {}
   }
   $("neItemAdd").addEventListener("click", addItems);
+  $("neItem").__onPhrase = addItems;
   $("neItem").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); addItems(); } });
   $("neClear").addEventListener("click", () => {
     const before = $("neText").value;
     setLines(edLines().filter((l) => { const m = l.match(ITEM); return !(m && m[1] !== " "); }));
     toast("Отмеченные убраны", () => { $("neText").value = before; renderItems(); });
   });
-  function itemToTask(title) {
+  // the long press asks first; the task is made only after «Создать задачу»
+  let askTitle = "";
+  function askTask(title) {
     if (navigator.vibrate) try { navigator.vibrate(30); } catch (e) {}
+    askTitle = title; $("neAskItem").textContent = capFirst(String(title).trim()); $("neAsk").hidden = false;
+    try { $("neAskYes").focus({ preventScroll: true }); } catch (e) {}
+  }
+  const closeAsk = () => { $("neAsk").hidden = true; askTitle = ""; };
+  $("neAskNo").addEventListener("click", closeAsk);
+  $("neAskYes").addEventListener("click", () => { const t = askTitle; closeAsk(); itemToTask(t); });
+  function itemToTask(title) {
     const sh = state.sheetHead;
     title = capFirst(String(title).trim());
     if (!title) return;
