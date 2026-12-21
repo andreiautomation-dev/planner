@@ -30,7 +30,7 @@
   // ---------- exact texts ----------
   var D = {
     "Планировщик задач": "Task planner",
-    "Задачи": "Tasks", "Ещё": "More", "Тема": "Theme", "Копия на завтра": "Copy to tomorrow", "Перенести на завтра": "Move to tomorrow", "Перенесено на завтра": "Moved to tomorrow", "Удалить": "Delete", "Удалить?": "Delete?", "Задача удалена": "Task deleted", "Задача возвращена": "Task restored", "На завтра": "Tomorrow", "Изменить": "Edit",
+    "Задачи": "Tasks", "Ещё": "More", "Тема": "Theme", "Копия на завтра": "Copy to tomorrow", "Перенести на завтра": "Move to tomorrow", "Перенесено на завтра": "Moved to tomorrow", "Удалить": "Delete", "Задача удалена": "Task deleted", "Задача возвращена": "Task restored", "На завтра": "Tomorrow", "Изменить": "Edit",
     "Снять «Не выполнено»": "Unmark «Not done»", "Снять «Сделано»": "Unmark «Done»", "Высокий приоритет": "High priority",
     "Данные из Google Таблицы «Планировщик задач»": "Data from the Google Sheet «Планировщик задач»",
     "· обновлено": "· updated", "Google Таблица «Планировщик задач»": "Google Sheet «Планировщик задач»", "Синхр.": "Sync", "Без связи, копия от": "Offline, copy from", "Загрузка…": "Loading…", "Нет данных": "No data", "Обновлено": "Updated", "· без связи, копия от": "· offline, copy from",
