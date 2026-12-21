@@ -902,7 +902,8 @@ header.appbar .sub { flex: 0 0 auto; }
   const fmtH = (h) => (Math.round(h * 100) / 100).toLocaleString("ru-RU") + " ч";
   const DONE_COL = "Выполнено"; // completion date, written by this page when a task is ticked
   const PRIO = { "Высокий": 0, "Средний": 1, "Низкий": 2 };
-  const BASE_STATUSES = ["Новая", "В работе", "Ждёт", "Готово", "Не выполнено"];
+  const BASE_STATUSES = ["В работе", "Ждёт", "Готово", "Не выполнено"];
+  const OPEN = "В работе"; // status of a new task; the old «Новая» is read as «В работе»
   const DONE = "Готово", FAIL = "Не выполнено";
   const closed = (t) => t.kind === "done" || t.kind === "failed";
 
@@ -992,6 +993,7 @@ header.appbar .sub { flex: 0 0 auto; }
       r = r || [];
       const o = { row: hi + 2 + i };
       COLS.forEach((c, k) => { o[c] = idx[k] >= 0 ? cellStr(r[idx[k]]) : ""; });
+      if (o["Статус"] === "Новая") o["Статус"] = OPEN;
       if (COLS.some((c) => o[c] !== "")) out.push(o);
     });
     return out;
@@ -1065,7 +1067,7 @@ header.appbar .sub { flex: 0 0 auto; }
       val: (t) => (t.date ? t.date.getTime() : null) },
     { key: "prio", short: "Приор.", label: "Приоритет", asc: "сначала высокий приоритет", desc: "сначала низкий приоритет",
       val: (t) => (t["Приоритет"] in PRIO ? PRIO[t["Приоритет"]] : null) },
-    { key: "status", label: "Статус", asc: "Новая → В работе → Ждёт", desc: "Ждёт → В работе → Новая",
+    { key: "status", label: "Статус", asc: "В работе → Ждёт → Готово", desc: "Готово → Ждёт → В работе",
       val: (t) => { const i = statuses().indexOf(t["Статус"]); return i < 0 ? null : i; } },
     { key: "proj", label: "Проект", asc: "проекты А → Я", desc: "проекты Я → А", val: (t) => t["Проект"] || null },
     { key: "title", short: "Имя", label: "Название", asc: "названия А → Я", desc: "названия Я → А", val: (t) => t["Задача"] || null },
@@ -1655,7 +1657,7 @@ header.appbar .sub { flex: 0 0 auto; }
     opt(NEW_PROJ, "+ Новый проект…");
     ps.value = [...ps.options].some((o) => o.value === keep) ? keep : (state.project || "");
     $("fProj").hidden = ps.value !== NEW_PROJ;
-    const fs = $("fStatus"), cur = fs.value || "Новая"; fs.textContent = "";
+    const fs = $("fStatus"), cur = fs.value || OPEN; fs.textContent = "";
     statuses().forEach((s) => { const o = document.createElement("option"); o.value = s; o.textContent = s; fs.append(o); });
     fs.value = cur;
   }
@@ -1832,7 +1834,7 @@ header.appbar .sub { flex: 0 0 auto; }
     const err = $("fErr"); err.hidden = true;
     const fields = {
       "Задача": capFirst($("fTitle").value.trim()), "Проект": $("fProjSel").value === NEW_PROJ ? capFirst($("fProj").value.trim()) : $("fProjSel").value, "Срок": isoToRu($("fDue").value),
-      "Приоритет": $("fPrio").value, "Статус": $("fStatus").value || "Новая", "Заметка": capFirst($("fNote").value.trim()),
+      "Приоритет": $("fPrio").value, "Статус": $("fStatus").value || OPEN, "Заметка": capFirst($("fNote").value.trim()),
       [HOURS_COL]: $("fHours").value.trim().replace(".", ","),
     };
     if (fields[HOURS_COL] && !(parseFloat(fields[HOURS_COL].replace(",", ".")) >= 0)) { err.textContent = "Часы — это число, например 1,5."; err.hidden = false; $("fHours").focus(); return; }
@@ -1846,7 +1848,7 @@ header.appbar .sub { flex: 0 0 auto; }
     if (sh && state.tasks && need.every((k) => sh.head.includes(k))) {
       const line = sh.head.map((h) => (h in fields ? fields[h] : ""));
       while (line.length && line[line.length - 1] === "") line.pop();
-      $("addForm").reset(); $("fStatus").value = "Новая"; $("fPrio").value = "Средний"; $("fProj").hidden = true;
+      $("addForm").reset(); $("fStatus").value = OPEN; $("fPrio").value = "Средний"; $("fProj").hidden = true;
       closeForm();
       appendInBackground(fields, line, sh.hi);
       return;
@@ -1861,7 +1863,7 @@ header.appbar .sub { flex: 0 0 auto; }
       const line = head.map((h) => (h in fields ? fields[h] : ""));
       while (line.length && line[line.length - 1] === "") line.pop();
       await call(SHEETS, "append_values", { spreadsheetId: FILE_ID, range: TAB + "!A" + (hi + 1), values: [line] });
-      $("addForm").reset(); $("fStatus").value = "Новая"; $("fPrio").value = "Средний"; $("fProj").hidden = true;
+      $("addForm").reset(); $("fStatus").value = OPEN; $("fPrio").value = "Средний"; $("fProj").hidden = true;
       closeForm();
       toast("Задача добавлена в таблицу");
       state.writes--; btn.disabled = false; btn.textContent = SAVE_NEW;
@@ -2131,7 +2133,7 @@ header.appbar .sub { flex: 0 0 auto; }
   }
 
   // ---------- form open/close ----------
-  // Copy: open the form pre-filled from a task, due tomorrow, status «Новая»; the date can be changed before saving
+  // Copy: open the form pre-filled from a task, due tomorrow, status «В работе»; the date can be changed before saving
   let editing = null; // task being edited, or null for new/copy
   const SAVE_NEW = "Добавить в таблицу", SAVE_EDIT = "Сохранить";
   function fillForm(t) {
@@ -2150,7 +2152,7 @@ header.appbar .sub { flex: 0 0 auto; }
     editing = t;
     $("formTitle").textContent = "Изменить задачу";
     $("fSave").textContent = SAVE_EDIT;
-    $("fStatus").value = t["Статус"] || "Новая";
+    $("fStatus").value = t["Статус"] || OPEN;
     $("fDue").value = t.date ? ruToIso(t.date) : "";
     $("fHours").value = t[HOURS_COL] || "";
     openForm("edit");
@@ -2164,18 +2166,18 @@ header.appbar .sub { flex: 0 0 auto; }
     ps.value = p; if (ps.value !== p) { ps.value = NEW_PROJ; $("fProj").value = p; }
     $("fProj").hidden = ps.value !== NEW_PROJ;
     $("fPrio").value = t["Приоритет"] in PRIO ? t["Приоритет"] : "Средний";
-    $("fStatus").value = "Новая";
+    $("fStatus").value = OPEN;
     $("fNote").value = t["Заметка"] || "";
     $("fDue").value = ruToIso(dayDate(1));
     openForm(true);
   }
-  // Duplicate: the same task with the same date, project, priority, note and status «Новая»; the form opens so it can be changed
+  // Duplicate: the same task with the same date, project, priority, note and status «В работе»; the form opens so it can be changed
   function duplicateTask(t) {
     if (!mcp || t.saving) return;
     editing = null; $("fSave").textContent = SAVE_NEW;
     fillForm(t);
     $("formTitle").textContent = "Дубликат задачи";
-    $("fStatus").value = "Новая";
+    $("fStatus").value = OPEN;
     $("fDue").value = t.date ? ruToIso(t.date) : "";
     openForm(true);
   }
@@ -2184,9 +2186,9 @@ header.appbar .sub { flex: 0 0 auto; }
     if (isCopy !== true && isCopy !== "edit" && $("formTitle").textContent !== "Новая задача") {
       // leaving a copy or edit draft: start a clean new task
       editing = null; $("fSave").textContent = SAVE_NEW;
-      $("addForm").reset(); $("formTitle").textContent = "Новая задача"; renderForm(); $("fStatus").value = "Новая"; $("fPrio").value = "Средний";
+      $("addForm").reset(); $("formTitle").textContent = "Новая задача"; renderForm(); $("fStatus").value = OPEN; $("fPrio").value = "Средний";
     }
-    if (!$("fStatus").value) $("fStatus").value = "Новая";
+    if (!$("fStatus").value) $("fStatus").value = OPEN;
     $("scrim").hidden = false; document.body.classList.add("modal"); f.scrollTop = 0;
     f.classList.toggle("anchored", tallFrame());
     if (tallFrame()) placeNearTap(f, f.offsetHeight); else f.style.top = "";

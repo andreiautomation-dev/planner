@@ -56,7 +56,7 @@
     "Срок": "Due", "Приоритет": "Priority", "Статус": "Status", "Название": "Title", "Приор.": "Prio.", "Имя": "Title",
     "Сначала ранние сроки": "Earliest due first", "Сначала поздние сроки": "Latest due first",
     "Сначала высокий приоритет": "High priority first", "Сначала низкий приоритет": "Low priority first",
-    "Новая → В работе → Ждёт": "New → In progress → Waiting", "Ждёт → В работе → Новая": "Waiting → In progress → New",
+    "В работе → Ждёт → Готово": "In progress → Waiting → Done", "Готово → Ждёт → В работе": "Done → Waiting → In progress", "Новая → В работе → Ждёт": "New → In progress → Waiting", "Ждёт → В работе → Новая": "Waiting → In progress → New",
     "Проекты А → Я": "Projects A → Z", "Проекты Я → А": "Projects Z → A", "Названия А → Я": "Titles A → Z", "Названия Я → А": "Titles Z → A",
     "Новая": "New", "В работе": "In progress", "Ждёт": "Waiting",
     "Высокий": "High", "Средний": "Medium", "Низкий": "Low",
