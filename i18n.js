@@ -30,7 +30,7 @@
   // ---------- exact texts ----------
   var D = {
     "Планировщик задач": "Task planner",
-    "Задачи": "Tasks", "Ещё": "More", "Тема": "Theme", "Копия на завтра": "Copy to tomorrow", "На завтра": "Tomorrow", "Изменить": "Edit",
+    "Задачи": "Tasks", "Ещё": "More", "Тема": "Theme", "Копия на завтра": "Copy to tomorrow", "Перенести на завтра": "Move to tomorrow", "Перенесено на завтра": "Moved to tomorrow", "Удалить": "Delete", "Задача удалена": "Task deleted", "Задача возвращена": "Task restored", "На завтра": "Tomorrow", "Изменить": "Edit",
     "Снять «Не выполнено»": "Unmark «Not done»", "Снять «Сделано»": "Unmark «Done»", "Высокий приоритет": "High priority",
     "Данные из Google Таблицы «Планировщик задач»": "Data from the Google Sheet «Планировщик задач»",
     "· обновлено": "· updated", "Google Таблица «Планировщик задач»": "Google Sheet «Планировщик задач»", "Синхр.": "Sync", "Без связи, копия от": "Offline, copy from", "Загрузка…": "Loading…", "Нет данных": "No data", "Обновлено": "Updated", "· без связи, копия от": "· offline, copy from",
@@ -125,6 +125,8 @@
     [/^Не удалось сохранить в Google Таблицу\. Изменение не записано, попробуйте ещё раз\. \(([\s\S]*)\)$/, function (m) { return "Could not save to the Google Sheet. The change was not written, please try again. (" + m[1] + ")"; }],
     [/^Подробности: ([\s\S]*)$/, function (m) { return "Details: " + m[1]; }],
     [/^Копировать задачу на завтра: ([\s\S]*)$/, function (m) { return "Copy task to tomorrow: " + m[1]; }],
+    [/^Перенести задачу на завтра: ([\s\S]*)$/, function (m) { return "Move task to tomorrow: " + m[1]; }],
+    [/^Удалить задачу: ([\s\S]*)$/, function (m) { return "Delete task: " + m[1]; }],
     [/^Дублировать задачу: ([\s\S]*)$/, function (m) { return "Duplicate task: " + m[1]; }],
     [/^(Сделано|Не выполнено|Снять отметку «Сделано»|Снять отметку «Не выполнено»): ([\s\S]*)$/, function (m) { return D[m[1]] + ": " + m[2]; }],
     [/^По запросу «([\s\S]*)» ничего не найдено\.$/, function (m) { return "Nothing found for «" + m[1] + "»."; }],

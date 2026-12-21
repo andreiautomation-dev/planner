@@ -779,6 +779,11 @@ header.appbar .sub { flex: 0 0 auto; }
 .det-acts.grid .dbtn:not(.dup-t) { grid-row: 2; }
 /* revision 12: on a phone the legend is two columns: late, not done, done | today, planned */
 @media (max-width: 600px) { .keys { grid-auto-flow: column; grid-template-rows: repeat(3, auto); } }
+/* «Удалить» above «Дублировать» above «Изменить», all in the last column */
+.dbtn.edit-t.del-t { background: var(--f-late); color: var(--on-primary); border-color: transparent; }
+.det-acts.grid .dbtn.del-t { grid-row: 1; grid-column: -2 / -1; }
+.det-acts.grid .dbtn.dup-t { grid-row: 2; grid-column: -2 / -1; }
+.det-acts.grid .dbtn:not(.dup-t):not(.del-t) { grid-row: 3; }
 </style></head><body>
 <!-- icon set «Двухтон»: see ICONS.md -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><symbol id="ic-more" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path fill="none" stroke="currentColor" stroke-width="3" d="M12 5.5v.01M12 12v.01M12 18.5v.01"/></symbol><symbol id="ic-key" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle style="fill:var(--icon-fill)" stroke="none" cx="8" cy="15" r="4.5"/><circle fill="none" stroke="currentColor" cx="8" cy="15" r="4.5"/><path fill="none" stroke="currentColor" d="M11.2 11.8 20 3M16.5 6.5l2.5 2.5M14 9l2 2"/></symbol><symbol id="ic-plus" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path fill="none" stroke="currentColor" d="M12 5v14M5 12h14"/></symbol><symbol id="ic-refresh" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path fill="none" stroke="currentColor" d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path fill="none" stroke="currentColor" d="M19.5 4.5v4h-4"/></symbol><symbol id="ic-table" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path style="fill:var(--icon-fill)" stroke="none" d="M3 7a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v3H3z"/><rect fill="none" stroke="currentColor" x="3" y="4" width="18" height="16" rx="3"/><path fill="none" stroke="currentColor" d="M3 10h18M9 10v10M15 10v10"/></symbol><symbol id="ic-auto" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle style="fill:var(--icon-fill)" stroke="none" cx="12" cy="12" r="8"/><path fill="currentColor" stroke="none" d="M12 4a8 8 0 0 1 0 16z"/><circle fill="none" stroke="currentColor" cx="12" cy="12" r="8"/></symbol><symbol id="ic-moon" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path style="fill:var(--icon-fill)" stroke="none" d="M20 14.2A8 8 0 1 1 9.8 4a6.4 6.4 0 0 0 10.2 10.2z"/><path fill="none" stroke="currentColor" d="M20 14.2A8 8 0 1 1 9.8 4a6.4 6.4 0 0 0 10.2 10.2z"/></symbol><symbol id="ic-sun" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle style="fill:var(--icon-fill)" stroke="none" cx="12" cy="12" r="4.5"/><circle fill="none" stroke="currentColor" cx="12" cy="12" r="4.5"/><path fill="none" stroke="currentColor" d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol><symbol id="ic-search" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle style="fill:var(--icon-fill)" stroke="none" cx="10.5" cy="10.5" r="6.5"/><circle fill="none" stroke="currentColor" cx="10.5" cy="10.5" r="6.5"/><path fill="none" stroke="currentColor" d="M15.5 15.5 20 20"/></symbol><symbol id="ic-sort" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path fill="none" stroke="currentColor" d="M4 7h16M4 12h11M4 17h6"/></symbol><symbol id="ic-week" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path style="fill:var(--icon-fill)" stroke="none" d="M3 8a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v2H3z"/><rect fill="none" stroke="currentColor" x="3" y="5" width="18" height="16" rx="3"/><path fill="none" stroke="currentColor" d="M3 10h18M8 3v4M16 3v4M9 15.5l2 2 4-4"/></symbol><symbol id="ic-group" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><rect style="fill:var(--icon-fill)" stroke="none" x="3" y="4" width="18" height="7" rx="2"/><rect fill="none" stroke="currentColor" x="3" y="4" width="18" height="7" rx="2"/><rect fill="none" stroke="currentColor" x="3" y="13" width="18" height="7" rx="2"/></symbol><symbol id="ic-copy" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><rect style="fill:var(--icon-fill)" stroke="none" x="8" y="8" width="12" height="12" rx="3"/><rect fill="none" stroke="currentColor" x="8" y="8" width="12" height="12" rx="3"/><path fill="none" stroke="currentColor" d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol><symbol id="ic-mic" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><rect style="fill:var(--icon-fill)" stroke="none" x="9" y="3" width="6" height="11" rx="3"/><rect fill="none" stroke="currentColor" x="9" y="3" width="6" height="11" rx="3"/><path fill="none" stroke="currentColor" d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></symbol><symbol id="ic-archive" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><rect style="fill:var(--icon-fill)" stroke="none" x="3" y="4" width="18" height="5" rx="2"/><rect fill="none" stroke="currentColor" x="3" y="4" width="18" height="5" rx="2"/><path fill="none" stroke="currentColor" d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9M10 13h4"/></symbol><symbol id="ic-folder" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path style="fill:var(--icon-fill)" stroke="none" d="M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2h7.5A2.5 2.5 0 0 1 21 9.5v7a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 16.5z"/><path fill="none" stroke="currentColor" d="M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2h7.5A2.5 2.5 0 0 1 21 9.5v7a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 16.5z"/></symbol><symbol id="ic-clock" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle style="fill:var(--icon-fill)" stroke="none" cx="12" cy="12" r="8.5"/><circle fill="none" stroke="currentColor" cx="12" cy="12" r="8.5"/><path fill="none" stroke="currentColor" d="M12 7.5V12l3 2"/></symbol><symbol id="ic-chev-l" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path fill="none" stroke="currentColor" d="M14.5 6 8.5 12l6 6"/></symbol><symbol id="ic-chev-r" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path fill="none" stroke="currentColor" d="M9.5 6l6 6-6 6"/></symbol><symbol id="ic-report" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path style="fill:var(--icon-fill)" stroke="none" d="M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path fill="none" stroke="currentColor" d="M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path fill="none" stroke="currentColor" d="M14 3v5h5M9 13h6M9 17h4"/></symbol></defs></svg>
@@ -1256,8 +1261,8 @@ header.appbar .sub { flex: 0 0 auto; }
     // a «Не выполнено» task gets «Сделано» in its place: one tap sets the status to «Готово»
     if (failed) act("Сделано", () => setStatus(t, DONE), "ok-b");
     else if (!done) act("Не выполнено", () => setStatus(t, FAIL), "fail");
-    const cp = act("На завтра", () => copyTask(t)); cp.title = "Копия на завтра";
-    cp.setAttribute("aria-label", "Копировать задачу на завтра: " + name);
+    const cp = act("На завтра", () => moveTomorrow(t)); cp.title = "Перенести на завтра";
+    cp.setAttribute("aria-label", "Перенести задачу на завтра: " + name);
     act("Изменить", () => editTask(t), "edit-t");
     // «Дублировать» sits right above «Изменить»: a grid with one column per button, the copy in the last column of row 1
     const n = acts.children.length;
@@ -1265,6 +1270,10 @@ header.appbar .sub { flex: 0 0 auto; }
     const dup = act("Дублировать", () => duplicateTask(t), "edit-t dup-t");
     dup.setAttribute("aria-label", "Дублировать задачу: " + name);
     acts.prepend(dup);
+    // «Удалить» above «Дублировать», filled red; no question: «Отменить» in the toast brings the task back
+    const del = act("Удалить", () => deleteTask(t), "edit-t del-t");
+    del.setAttribute("aria-label", "Удалить задачу: " + name);
+    acts.prepend(del);
     det.append(acts);
 
     const info = document.createElement("div"); info.className = "info-l";
@@ -2161,6 +2170,70 @@ header.appbar .sub { flex: 0 0 auto; }
     $("fHours").value = t[HOURS_COL] || "";
     openForm("edit");
   }
+  // «На завтра»: the task itself moves to tomorrow; a closed task is reopened («В работе», completion date cleared)
+  async function moveTomorrow(t) {
+    if (!mcp || t.saving) return;
+    const KEYS = ["Срок", "Статус", DONE_COL];
+    const orig = {}; KEYS.forEach((k) => { orig[k] = t[k]; });
+    const match = { "Задача": t["Задача"], "Проект": t["Проект"], "Срок": t["Срок"] };
+    const set = { "Срок": isoToRu(ruToIso(dayDate(1))) };
+    if (closed(t)) { set["Статус"] = OPEN; if (t[DONE_COL] || (state.sheetHead && state.sheetHead.head.includes(DONE_COL))) set[DONE_COL] = ""; }
+    Object.assign(t, set); t.saving = true; state.writes++; classify(t); render();
+    try {
+      let row = await saveRowFast(match, t.row, set);
+      if (!row) {
+        const loc = await locate(Object.assign({}, t, match));
+        for (const k of Object.keys(set)) {
+          const i = loc.head.indexOf(k); if (i < 0) continue;
+          await call(SHEETS, "update_values", { spreadsheetId: FILE_ID, range: TAB + "!" + colLetter(i) + loc.row, values: [[set[k]]] });
+        }
+        row = loc.row;
+      }
+      t.row = row; t.saving = false; state.updatedAt = new Date(); saveCache();
+      toast("Перенесено на завтра", async () => {
+        const back = {}; KEYS.forEach((k) => { if (k in set) back[k] = orig[k] || ""; });
+        const m2 = { "Задача": t["Задача"], "Проект": t["Проект"], "Срок": t["Срок"] };
+        Object.assign(t, back); t.saving = true; state.writes++; classify(t); render();
+        try { const r = await saveRowFast(m2, t.row, back); if (!r) await load(true); }
+        catch (e) { actionError(e || {}); await load(true); }
+        finally { t.saving = false; state.writes--; render(); }
+      });
+    } catch (ex) {
+      Object.assign(t, orig); classify(t);
+      actionError(ex || {}, false, () => moveTomorrow(t));
+    } finally {
+      t.saving = false; state.writes--; render();
+    }
+  }
+
+  // «Удалить»: the row leaves the sheet at once; «Отменить» in the toast writes it back at the end of the list
+  let tasksGid = null;
+  async function deleteTask(t) {
+    if (!mcp || t.saving) return;
+    t.saving = true; state.writes++; render();
+    try {
+      const { row, rows } = await locate(t);
+      if (tasksGid === null) tasksGid = (await sheetIds()).tasks;
+      if (tasksGid === null || tasksGid === undefined) throw { code: "parse_error" };
+      const line = (rows[row - 1] || []).map(cellStr);
+      await call(SHEETS, "update_spreadsheet", { spreadsheetId: FILE_ID, requests: [{ deleteDimension: { range: { sheetId: tasksGid, dimension: "ROWS", startIndex: row - 1, endIndex: row } } }] });
+      state.tasks = (state.tasks || []).filter((x) => x !== t);
+      // rows below the deleted one move up by one
+      state.tasks.forEach((x) => { if (x.row && x.row > row) x.row--; });
+      state.updatedAt = new Date(); saveCache();
+      const hi = state.sheetHead ? state.sheetHead.hi : 0;
+      toast("Задача удалена", async () => {
+        try { while (line.length && line[line.length - 1] === "") line.pop(); await call(SHEETS, "append_values", { spreadsheetId: FILE_ID, range: TAB + "!A" + (hi + 1), values: [line] }); toast("Задача возвращена"); }
+        catch (e) { actionError(e || {}); }
+        await load(true);
+      });
+    } catch (ex) {
+      actionError(ex || {}, false, () => deleteTask(t));
+    } finally {
+      t.saving = false; state.writes--; render();
+    }
+  }
+
   function copyTask(t) {
     editing = null; $("fSave").textContent = SAVE_NEW;
     $("addForm").reset();
