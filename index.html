@@ -818,9 +818,45 @@ body.notes-mode .controls, body.notes-mode #viz, body.notes-mode #list { display
 .ne-acts .btn { min-width: 120px; }
 .notes-bar #noteAdd { flex: 0 0 auto; width: 44px; height: 42px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 10px; background: var(--primary); color: var(--on-primary); --icon-fill: rgba(255, 255, 255, 0.28); cursor: pointer; }
 .btn.ne-del { background: var(--f-late); color: var(--on-primary); border-color: transparent; }
+/* revision 15: interactive notes: checklist, quick add, counter, pin, line to task */
+.ne-top .ne-date { flex: 1 1 auto; text-align: right; }
+.ne-pin { flex: 0 0 auto; width: 40px; height: 40px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--outline-variant); border-radius: 10px; background: var(--sc-low); color: var(--on-variant); cursor: pointer; }
+.ne-pin[aria-pressed="true"] { background: var(--primary); color: var(--on-primary); border-color: transparent; --icon-fill: rgba(255, 255, 255, 0.28); }
+.ne-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.chip-btn { min-height: 34px; padding: 0 12px; border: 1px solid var(--outline-variant); border-radius: 17px; background: var(--sc-low); color: var(--primary); font: inherit; font-size: 0.85rem; font-weight: 600; cursor: pointer; }
+.ne-count { font-family: var(--font-mono); font-size: 0.8rem; color: var(--on-variant); }
+#neClear { margin-left: auto; color: var(--f-late); }
+.ne-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; border: 1px solid var(--outline-variant); border-radius: 10px; background: var(--sc-low); }
+.ne-list[hidden], .ne-add[hidden] { display: none; }
+.ni { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border-bottom: 1px solid var(--outline-variant); cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
+.ni:last-child { border-bottom: 0; }
+.ni-box { flex: 0 0 auto; width: 20px; height: 20px; margin-top: 1px; border: 2px solid var(--outline); border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; }
+.ni-box::after { content: ""; width: 10px; height: 5px; border: solid var(--on-primary); border-width: 0 0 2px 2px; transform: translateY(-1px) rotate(-45deg); opacity: 0; }
+.ni.on .ni-box { background: var(--primary); border-color: var(--primary); }
+.ni.on .ni-box::after { opacity: 1; }
+.ni-t { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; line-height: 1.35; }
+.ni.on .ni-t { text-decoration: line-through; color: var(--on-variant); }
+.ni.plain { cursor: default; font-weight: 600; }
+.ni.press { background: var(--sc); }
+.ni-empty { padding: 14px 12px; color: var(--on-variant); font-size: 0.9rem; }
+.ne-add { display: flex; gap: 8px; align-items: center; }
+.ne-add .mic-wrap { flex: 1 1 auto; min-width: 0; }
+#neItem { width: 100%; font: inherit; font-size: 1rem; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--outline-variant); background: var(--sc-low); color: var(--on-surface); }
+.ne-add-btn { flex: 0 0 auto; width: 44px; height: 42px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 10px; background: var(--primary); color: var(--on-primary); --icon-fill: rgba(255, 255, 255, 0.28); cursor: pointer; }
+.ne-hint { margin: 0; font-size: 0.75rem; color: var(--outline); }
+.ne-hint[hidden] { display: none; }
+.note-ed:not([hidden]) ~ .toast { z-index: 60; }
+.note-ed:not([hidden]) ~ .toast:not(.anchored) { bottom: calc(72px + env(safe-area-inset-bottom, 0px)); }
+.note-ed.list-mode .mic-wrap.ta { display: none; }
+.nc-head { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.nc-head .nc-title { flex: 1 1 auto; min-width: 0; }
+.nc-pin { flex: 0 0 auto; color: var(--primary); display: inline-flex; }
+.nc-pin .ic { width: 16px; height: 16px; }
+.nc-cnt { flex: 0 0 auto; font-family: var(--font-mono); font-size: 0.75rem; color: var(--on-variant); padding: 1px 7px; border-radius: 9px; background: var(--sc); }
+.note-card.pinned { border-left-color: var(--f-today); }
 </style></head><body>
 <!-- icon set «Двухтон»: see ICONS.md -->
-<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><symbol id="ic-more" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path fill="none" stroke="currentColor" stroke-width="3" d="M12 5.5v.01M12 12v.01M12 18.5v.01"/></symbol><symbol id="ic-key" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle style="fill:var(--icon-fill)" stroke="none" cx="8" cy="15" r="4.5"/><circle fill="none" stroke="currentColor" cx="8" cy="15" r="4.5"/><path fill="none" stroke="currentColor" d="M11.2 11.8 20 3M16.5 6.5l2.5 2.5M14 9l2 2"/></symbol><symbol id="ic-plus" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path fill="none" stroke="currentColor" d="M12 5v14M5 12h14"/></symbol><symbol id="ic-refresh" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path fill="none" stroke="currentColor" d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path fill="none" stroke="currentColor" d="M19.5 4.5v4h-4"/></symbol><symbol id="ic-table" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path style="fill:var(--icon-fill)" stroke="none" d="M3 7a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v3H3z"/><rect fill="none" stroke="currentColor" x="3" y="4" width="18" height="16" rx="3"/><path fill="none" stroke="currentColor" d="M3 10h18M9 10v10M15 10v10"/></symbol><symbol id="ic-auto" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle style="fill:var(--icon-fill)" stroke="none" cx="12" cy="12" r="8"/><path fill="currentColor" stroke="none" d="M12 4a8 8 0 0 1 0 16z"/><circle fill="none" stroke="currentColor" cx="12" cy="12" r="8"/></symbol><symbol id="ic-moon" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path style="fill:var(--icon-fill)" stroke="none" d="M20 14.2A8 8 0 1 1 9.8 4a6.4 6.4 0 0 0 10.2 10.2z"/><path fill="none" stroke="currentColor" d="M20 14.2A8 8 0 1 1 9.8 4a6.4 6.4 0 0 0 10.2 10.2z"/></symbol><symbol id="ic-sun" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle style="fill:var(--icon-fill)" stroke="none" cx="12" cy="12" r="4.5"/><circle fill="none" stroke="currentColor" cx="12" cy="12" r="4.5"/><path fill="none" stroke="currentColor" d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol><symbol id="ic-search" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle style="fill:var(--icon-fill)" stroke="none" cx="10.5" cy="10.5" r="6.5"/><circle fill="none" stroke="currentColor" cx="10.5" cy="10.5" r="6.5"/><path fill="none" stroke="currentColor" d="M15.5 15.5 20 20"/></symbol><symbol id="ic-sort" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path fill="none" stroke="currentColor" d="M4 7h16M4 12h11M4 17h6"/></symbol><symbol id="ic-week" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path style="fill:var(--icon-fill)" stroke="none" d="M3 8a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v2H3z"/><rect fill="none" stroke="currentColor" x="3" y="5" width="18" height="16" rx="3"/><path fill="none" stroke="currentColor" d="M3 10h18M8 3v4M16 3v4M9 15.5l2 2 4-4"/></symbol><symbol id="ic-group" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><rect style="fill:var(--icon-fill)" stroke="none" x="3" y="4" width="18" height="7" rx="2"/><rect fill="none" stroke="currentColor" x="3" y="4" width="18" height="7" rx="2"/><rect fill="none" stroke="currentColor" x="3" y="13" width="18" height="7" rx="2"/></symbol><symbol id="ic-copy" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><rect style="fill:var(--icon-fill)" stroke="none" x="8" y="8" width="12" height="12" rx="3"/><rect fill="none" stroke="currentColor" x="8" y="8" width="12" height="12" rx="3"/><path fill="none" stroke="currentColor" d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol><symbol id="ic-mic" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><rect style="fill:var(--icon-fill)" stroke="none" x="9" y="3" width="6" height="11" rx="3"/><rect fill="none" stroke="currentColor" x="9" y="3" width="6" height="11" rx="3"/><path fill="none" stroke="currentColor" d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></symbol><symbol id="ic-archive" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><rect style="fill:var(--icon-fill)" stroke="none" x="3" y="4" width="18" height="5" rx="2"/><rect fill="none" stroke="currentColor" x="3" y="4" width="18" height="5" rx="2"/><path fill="none" stroke="currentColor" d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9M10 13h4"/></symbol><symbol id="ic-folder" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path style="fill:var(--icon-fill)" stroke="none" d="M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2h7.5A2.5 2.5 0 0 1 21 9.5v7a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 16.5z"/><path fill="none" stroke="currentColor" d="M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2h7.5A2.5 2.5 0 0 1 21 9.5v7a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 16.5z"/></symbol><symbol id="ic-clock" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle style="fill:var(--icon-fill)" stroke="none" cx="12" cy="12" r="8.5"/><circle fill="none" stroke="currentColor" cx="12" cy="12" r="8.5"/><path fill="none" stroke="currentColor" d="M12 7.5V12l3 2"/></symbol><symbol id="ic-chev-l" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path fill="none" stroke="currentColor" d="M14.5 6 8.5 12l6 6"/></symbol><symbol id="ic-chev-r" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path fill="none" stroke="currentColor" d="M9.5 6l6 6-6 6"/></symbol><symbol id="ic-report" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path style="fill:var(--icon-fill)" stroke="none" d="M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path fill="none" stroke="currentColor" d="M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path fill="none" stroke="currentColor" d="M14 3v5h5M9 13h6M9 17h4"/></symbol></defs></svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><symbol id="ic-more" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path fill="none" stroke="currentColor" stroke-width="3" d="M12 5.5v.01M12 12v.01M12 18.5v.01"/></symbol><symbol id="ic-key" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle style="fill:var(--icon-fill)" stroke="none" cx="8" cy="15" r="4.5"/><circle fill="none" stroke="currentColor" cx="8" cy="15" r="4.5"/><path fill="none" stroke="currentColor" d="M11.2 11.8 20 3M16.5 6.5l2.5 2.5M14 9l2 2"/></symbol><symbol id="ic-plus" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path fill="none" stroke="currentColor" d="M12 5v14M5 12h14"/></symbol><symbol id="ic-refresh" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path fill="none" stroke="currentColor" d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path fill="none" stroke="currentColor" d="M19.5 4.5v4h-4"/></symbol><symbol id="ic-table" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path style="fill:var(--icon-fill)" stroke="none" d="M3 7a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v3H3z"/><rect fill="none" stroke="currentColor" x="3" y="4" width="18" height="16" rx="3"/><path fill="none" stroke="currentColor" d="M3 10h18M9 10v10M15 10v10"/></symbol><symbol id="ic-auto" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle style="fill:var(--icon-fill)" stroke="none" cx="12" cy="12" r="8"/><path fill="currentColor" stroke="none" d="M12 4a8 8 0 0 1 0 16z"/><circle fill="none" stroke="currentColor" cx="12" cy="12" r="8"/></symbol><symbol id="ic-moon" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path style="fill:var(--icon-fill)" stroke="none" d="M20 14.2A8 8 0 1 1 9.8 4a6.4 6.4 0 0 0 10.2 10.2z"/><path fill="none" stroke="currentColor" d="M20 14.2A8 8 0 1 1 9.8 4a6.4 6.4 0 0 0 10.2 10.2z"/></symbol><symbol id="ic-sun" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle style="fill:var(--icon-fill)" stroke="none" cx="12" cy="12" r="4.5"/><circle fill="none" stroke="currentColor" cx="12" cy="12" r="4.5"/><path fill="none" stroke="currentColor" d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol><symbol id="ic-search" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle style="fill:var(--icon-fill)" stroke="none" cx="10.5" cy="10.5" r="6.5"/><circle fill="none" stroke="currentColor" cx="10.5" cy="10.5" r="6.5"/><path fill="none" stroke="currentColor" d="M15.5 15.5 20 20"/></symbol><symbol id="ic-sort" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path fill="none" stroke="currentColor" d="M4 7h16M4 12h11M4 17h6"/></symbol><symbol id="ic-week" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path style="fill:var(--icon-fill)" stroke="none" d="M3 8a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v2H3z"/><rect fill="none" stroke="currentColor" x="3" y="5" width="18" height="16" rx="3"/><path fill="none" stroke="currentColor" d="M3 10h18M8 3v4M16 3v4M9 15.5l2 2 4-4"/></symbol><symbol id="ic-group" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><rect style="fill:var(--icon-fill)" stroke="none" x="3" y="4" width="18" height="7" rx="2"/><rect fill="none" stroke="currentColor" x="3" y="4" width="18" height="7" rx="2"/><rect fill="none" stroke="currentColor" x="3" y="13" width="18" height="7" rx="2"/></symbol><symbol id="ic-copy" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><rect style="fill:var(--icon-fill)" stroke="none" x="8" y="8" width="12" height="12" rx="3"/><rect fill="none" stroke="currentColor" x="8" y="8" width="12" height="12" rx="3"/><path fill="none" stroke="currentColor" d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol><symbol id="ic-mic" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><rect style="fill:var(--icon-fill)" stroke="none" x="9" y="3" width="6" height="11" rx="3"/><rect fill="none" stroke="currentColor" x="9" y="3" width="6" height="11" rx="3"/><path fill="none" stroke="currentColor" d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></symbol><symbol id="ic-archive" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><rect style="fill:var(--icon-fill)" stroke="none" x="3" y="4" width="18" height="5" rx="2"/><rect fill="none" stroke="currentColor" x="3" y="4" width="18" height="5" rx="2"/><path fill="none" stroke="currentColor" d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9M10 13h4"/></symbol><symbol id="ic-folder" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path style="fill:var(--icon-fill)" stroke="none" d="M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2h7.5A2.5 2.5 0 0 1 21 9.5v7a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 16.5z"/><path fill="none" stroke="currentColor" d="M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2h7.5A2.5 2.5 0 0 1 21 9.5v7a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 16.5z"/></symbol><symbol id="ic-clock" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle style="fill:var(--icon-fill)" stroke="none" cx="12" cy="12" r="8.5"/><circle fill="none" stroke="currentColor" cx="12" cy="12" r="8.5"/><path fill="none" stroke="currentColor" d="M12 7.5V12l3 2"/></symbol><symbol id="ic-chev-l" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path fill="none" stroke="currentColor" d="M14.5 6 8.5 12l6 6"/></symbol><symbol id="ic-chev-r" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path fill="none" stroke="currentColor" d="M9.5 6l6 6-6 6"/></symbol><symbol id="ic-pin" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path style="fill:var(--icon-fill)" stroke="none" d="M9 3h6l-1 6 4 4H6l4-4z"/><path fill="none" stroke="currentColor" d="M9 3h6l-1 6 4 4H6l4-4zM12 13v8"/></symbol><symbol id="ic-report" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path style="fill:var(--icon-fill)" stroke="none" d="M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path fill="none" stroke="currentColor" d="M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path fill="none" stroke="currentColor" d="M14 3v5h5M9 13h6M9 17h4"/></symbol></defs></svg>
 
 <div class="wrap">
   <header class="appbar">
@@ -946,8 +982,20 @@ body.notes-mode .controls, body.notes-mode #viz, body.notes-mode #list { display
   <div class="ne-top">
     <button type="button" class="ne-back" id="neBack" aria-label="Назад к заметкам"><svg class="ic" aria-hidden="true" focusable="false"><use href="#ic-chev-l"/></svg><span>Заметки</span></button>
     <span class="ne-date" id="neDate" data-noi18n></span>
+    <button type="button" class="ne-pin" id="nePin" aria-pressed="false" aria-label="Закрепить наверху" title="Закрепить наверху"><svg class="ic" aria-hidden="true" focusable="false"><use href="#ic-pin"/></svg></button>
   </div>
   <input type="text" id="neTitle" class="ne-title" placeholder="Заголовок" autocomplete="off" autocapitalize="sentences" maxlength="200">
+  <div class="ne-tools">
+    <button type="button" class="chip-btn" id="neMode">Сделать списком</button>
+    <span class="ne-count" id="neCount"></span>
+    <button type="button" class="chip-btn" id="neClear" hidden>Убрать отмеченные</button>
+  </div>
+  <div class="ne-list" id="neList" role="list" hidden></div>
+  <div class="ne-add" id="neAddRow" hidden>
+    <input type="text" id="neItem" placeholder="Новый пункт" aria-label="Новый пункт" autocomplete="off" autocapitalize="sentences" enterkeyhint="enter" maxlength="300">
+    <button type="button" class="ne-add-btn" id="neItemAdd" aria-label="Добавить пункт" title="Добавить пункт"><svg class="ic" aria-hidden="true" focusable="false"><use href="#ic-plus"/></svg></button>
+  </div>
+  <p class="ne-hint" id="neHint" hidden>Удерживайте пункт, чтобы сделать из него задачу на сегодня.</p>
   <textarea id="neText" class="ne-text" placeholder="Текст заметки" autocapitalize="sentences"></textarea>
   <p class="err-text" id="neErr" hidden></p>
   <div class="ne-acts">
@@ -2462,7 +2510,11 @@ body.notes-mode .controls, body.notes-mode #viz, body.notes-mode #list { display
   setupMic("fTitle"); setupMic("fNote");
 
   // ---------- notes: own sheet «Заметки» (Заголовок, Текст, Изменено, ID), a tab next to «Задачи» ----------
-  const NOTES = "Заметки", NTAB = "'Заметки'", NHEAD = ["Заголовок", "Текст", "Изменено", "ID"];
+  const NOTES = "Заметки", NTAB = "'Заметки'", NHEAD = ["Заголовок", "Текст", "Изменено", "ID", "Закреплено"];
+  // a list line is «[ ] item» or «[x] item»; such lines stay readable in the sheet
+  const ITEM = /^\s*\[( |x|X|х|Х)\]\s?(.*)$/;
+  const isList = (text) => String(text || "").split("\n").some((l) => ITEM.test(l));
+  const countItems = (text) => { let n = 0, on = 0; for (const l of String(text || "").split("\n")) { const m = l.match(ITEM); if (m) { n++; if (m[1] !== " ") on++; } } return { n, on }; };
   const notes = { list: null, loading: false, open: null, q: "" };
   const stampNow = () => { const d = new Date(); return isoToRu(ruToIso(d)) + " " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); };
   let tab = "tasks";
@@ -2481,10 +2533,10 @@ body.notes-mode .controls, body.notes-mode #viz, body.notes-mode #list { display
   $("tabNotes").addEventListener("click", () => setTab("notes"));
 
   async function readNotes() {
-    const p = payloadOf(await call(SHEETS, "get_values", { spreadsheetId: FILE_ID, range: NTAB + "!A1:D" }));
+    const p = payloadOf(await call(SHEETS, "get_values", { spreadsheetId: FILE_ID, range: NTAB + "!A1:E" }));
     const rows = (p && p.values) || [];
     const head = (rows[0] || []).map(cellStr), ix = (c) => head.indexOf(c);
-    const list = rows.slice(1).map((r, i) => ({ row: i + 2, title: cellStr(r[ix("Заголовок")]), text: String(r[ix("Текст")] == null ? "" : r[ix("Текст")]), at: cellStr(r[ix("Изменено")]), id: cellStr(r[ix("ID")]) }))
+    const list = rows.slice(1).map((r, i) => ({ row: i + 2, title: cellStr(r[ix("Заголовок")]), text: String(r[ix("Текст")] == null ? "" : r[ix("Текст")]), at: cellStr(r[ix("Изменено")]), id: cellStr(r[ix("ID")]), pin: ix("Закреплено") >= 0 && !!cellStr(r[ix("Закреплено")]) }))
       .filter((n) => n.title || n.text);
     return { rows, head, list };
   }
@@ -2503,14 +2555,23 @@ body.notes-mode .controls, body.notes-mode #viz, body.notes-mode #list { display
     if (!notes.list) { const e = document.createElement("div"); e.className = "empty"; e.textContent = notes.loading ? "Загружаю заметки…" : "Заметки недоступны без связи с таблицей."; box.append(e); return; }
     const q = norm(notes.q.trim());
     const shown = notes.list.filter((x) => !q || norm(x.title + " " + x.text).includes(q))
-      .sort((a, b) => (b.id || "").localeCompare(a.id || "")); // newest first
+      .sort((a, b) => (b.pin - a.pin) || (b.id || "").localeCompare(a.id || "")); // pinned, then newest first
     if (!shown.length) { const e = document.createElement("div"); e.className = "empty"; e.textContent = q ? "Ничего не найдено." : "Заметок пока нет. Нажмите «+», чтобы написать первую."; box.append(e); return; }
     for (const x of shown) {
-      const c = document.createElement("button"); c.type = "button"; c.className = "note-card" + (x.saving ? " saving" : "");
-      const h = document.createElement("span"); h.className = "nc-title"; h.textContent = x.title || x.text.split("\n")[0] || "Без заголовка";
-      const b = document.createElement("span"); b.className = "nc-text"; b.textContent = x.title ? x.text : x.text.split("\n").slice(1).join("\n");
+      const c = document.createElement("button"); c.type = "button"; c.className = "note-card" + (x.saving ? " saving" : "") + (x.pin ? " pinned" : "");
+      const list = isList(x.text), lines = x.text.split("\n");
+      const plain = (l) => { const m = l.match(ITEM); return m ? m[2] : l; };
+      const hd = document.createElement("span"); hd.className = "nc-head";
+      if (x.pin) { const pi = document.createElement("span"); pi.className = "nc-pin"; pi.innerHTML = ICON("pin"); pi.title = "Закреплена"; hd.append(pi); }
+      const h = document.createElement("span"); h.className = "nc-title"; h.textContent = x.title || plain(lines[0] || "") || "Без заголовка";
+      hd.append(h);
+      if (list) { const k = countItems(x.text), cn = document.createElement("span"); cn.className = "nc-cnt"; cn.setAttribute("data-noi18n", ""); cn.textContent = k.on + " / " + k.n; cn.title = "Отмечено " + k.on + " из " + k.n; hd.append(cn); }
+      const b = document.createElement("span"); b.className = "nc-text";
+      // a list shows what is still left to do, a text shows its first lines
+      b.textContent = list ? lines.filter((l) => { const m = l.match(ITEM); return m && m[1] === " " && m[2].trim(); }).map((l) => l.match(ITEM)[2].trim()).join(", ")
+        : (x.title ? x.text : lines.slice(1).join("\n"));
       const d = document.createElement("span"); d.className = "nc-date"; d.setAttribute("data-noi18n", ""); d.textContent = x.saving ? "сохраняю…" : x.at;
-      c.append(h); if (b.textContent.trim()) c.append(b); c.append(d);
+      c.append(hd); if (b.textContent.trim()) c.append(b); c.append(d);
       c.addEventListener("click", () => openNote(x));
       box.append(c);
     }
@@ -2522,20 +2583,26 @@ body.notes-mode .controls, body.notes-mode #viz, body.notes-mode #list { display
     if (!mcp || state.offline) { notice("warn", "Нет связи с таблицей: заметки сейчас нельзя изменить."); return; }
     if (x && x.saving) return;
     notes.open = x;
-    $("neTitle").value = x ? x.title : ""; $("neText").value = x ? x.text : "";
+    $("neTitle").value = x ? x.title : ""; $("neText").value = x ? x.text : ""; $("neItem").value = "";
     $("neDate").textContent = x && x.at ? x.at : "";
     $("neDel").hidden = !x; $("neErr").hidden = true;
+    setPin(!!(x && x.pin));
+    setListMode(!!(x && isList(x.text)));
     $("noteEd").hidden = false; document.body.classList.add("modal");
-    setTimeout(() => { try { (x ? $("neText") : $("neTitle")).focus({ preventScroll: true }); } catch (e) {} }, 60);
+    if (!x) setTimeout(() => { try { $("neTitle").focus({ preventScroll: true }); } catch (e) {} }, 60);
   }
   function closeNote() { stopMic(); $("noteEd").hidden = true; document.body.classList.remove("modal"); notes.open = null; }
-  $("neBack").addEventListener("click", closeNote);
-  $("noteEd").addEventListener("keydown", (e) => { if (e.key === "Escape") closeNote(); });
+  // «Назад» keeps what was changed, the same as «Сохранить»: ticks in a shopping list must not be lost
+  $("neBack").addEventListener("click", () => commitNote(true));
+  $("noteEd").addEventListener("keydown", (e) => { if (e.key === "Escape") commitNote(true); });
 
   // the sheet is made on the first note: header row, then rows below it
   async function ensureNotesSheet() {
     const r = await readNotes();
-    if (r.rows.length && r.head.includes("ID")) return r;
+    if (r.rows.length && r.head.includes("ID")) {
+      if (!r.head.includes("Закреплено")) { await call(SHEETS, "update_values", { spreadsheetId: FILE_ID, range: NTAB + "!E1", values: [["Закреплено"]] }); r.head[4] = "Закреплено"; }
+      return r;
+    }
     await call(SHEETS, "update_spreadsheet", { spreadsheetId: FILE_ID, requests: [{ addSheet: { properties: { title: NOTES } } }] });
     await call(SHEETS, "update_values", { spreadsheetId: FILE_ID, range: NTAB + "!A1", values: [NHEAD] });
     return { rows: [NHEAD], head: NHEAD.slice(), list: [] };
@@ -2546,19 +2613,109 @@ body.notes-mode .controls, body.notes-mode #viz, body.notes-mode #list { display
     if (k < 0) throw { code: "row_moved" };
     return { row: k + 1, r };
   }
-  const noteLine = (x) => [x.title, x.text, x.at, x.id];
+  const noteLine = (x) => [x.title, x.text, x.at, x.id, x.pin ? "да" : ""];
 
-  $("noteEd").addEventListener("submit", (e) => {
-    e.preventDefault();
-    const title = capFirst($("neTitle").value.trim()), text = $("neText").value.replace(/\s+$/, "");
-    if (!title && !text.trim()) { $("neErr").textContent = "Заметка пустая: напишите заголовок или текст."; $("neErr").hidden = false; return; }
-    const x = notes.open;
-    closeNote();
-    if (x) { if (x.title === title && x.text === text) return; saveNote(x, { title, text }); }
-    else addNote({ title, text });
+  // ---------- list mode: «[ ] item» lines as rows with a tick box ----------
+  let listMode = false, edPin = false;
+  function setPin(on) { edPin = on; $("nePin").setAttribute("aria-pressed", String(on)); $("nePin").title = on ? "Открепить" : "Закрепить наверху"; $("nePin").setAttribute("aria-label", $("nePin").title); }
+  $("nePin").addEventListener("click", () => setPin(!edPin));
+  function setListMode(on) {
+    listMode = on;
+    $("noteEd").classList.toggle("list-mode", on);
+    $("neList").hidden = !on; $("neAddRow").hidden = !on;
+    $("neMode").textContent = on ? "Как текст" : "Сделать списком";
+    renderItems();
+  }
+  const edLines = () => $("neText").value.split("\n");
+  function setLines(lines) { $("neText").value = lines.join("\n").replace(/\s+$/, ""); renderItems(); }
+  $("neMode").addEventListener("click", () => {
+    if (!listMode) {
+      // every non-empty line becomes an item; lines that are already items stay as they are
+      setLines(edLines().filter((l) => l.trim()).map((l) => (ITEM.test(l) ? l : "[ ] " + capFirst(l.trim()))));
+      setListMode(true);
+      try { $("neItem").focus({ preventScroll: true }); } catch (e) {}
+    } else setListMode(false);
   });
-  async function addNote(fields) {
-    const x = Object.assign({ id: "n" + Date.now(), at: stampNow(), saving: true }, fields);
+  function renderItems() {
+    const k = countItems($("neText").value);
+    $("neCount").textContent = listMode && k.n ? "Отмечено " + k.on + " из " + k.n : "";
+    $("neClear").hidden = !listMode || !k.on;
+    $("neHint").hidden = !listMode || !k.n;
+    if (!listMode) return;
+    const box = $("neList"); box.textContent = "";
+    const lines = edLines();
+    lines.forEach((l, i) => {
+      if (!l.trim()) return;
+      const m = l.match(ITEM), r = document.createElement("div");
+      if (!m) { r.className = "ni plain"; r.setAttribute("role", "listitem"); const t = document.createElement("span"); t.className = "ni-t"; t.textContent = l; r.append(t); box.append(r); return; }
+      const on = m[1] !== " ";
+      r.className = "ni" + (on ? " on" : ""); r.setAttribute("role", "checkbox"); r.setAttribute("aria-checked", String(on)); r.tabIndex = 0;
+      const bx = document.createElement("span"); bx.className = "ni-box"; bx.setAttribute("aria-hidden", "true");
+      const t = document.createElement("span"); t.className = "ni-t"; t.textContent = m[2];
+      r.append(bx, t);
+      const toggle = () => { const ls = edLines(); ls[i] = (on ? "[ ] " : "[x] ") + m[2]; setLines(ls); };
+      // a long press (or a right click on the computer) makes the item a task for today
+      let timer = 0, long = false;
+      const clear = () => { clearTimeout(timer); r.classList.remove("press"); };
+      r.addEventListener("pointerdown", (e) => { if (e.button) return; long = false; r.classList.add("press"); timer = setTimeout(() => { long = true; r.classList.remove("press"); itemToTask(m[2]); }, 550); });
+      r.addEventListener("pointerup", clear); r.addEventListener("pointerleave", clear); r.addEventListener("pointercancel", clear);
+      r.addEventListener("contextmenu", (e) => { e.preventDefault(); if (!long) { clear(); long = true; itemToTask(m[2]); } });
+      r.addEventListener("click", () => { if (long) { long = false; return; } toggle(); });
+      r.addEventListener("keydown", (e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); toggle(); } });
+      box.append(r);
+    });
+    if (!box.childNodes.length) { const e = document.createElement("div"); e.className = "ni-empty"; e.textContent = "Список пуст. Напишите пункт ниже или скажите его в микрофон."; box.append(e); }
+  }
+  // «хлеб, молоко, яйца» becomes three items
+  function addItems() {
+    const v = $("neItem").value.trim(); if (!v) return;
+    const items = v.split(/\s*[,;]\s*/).map((s1) => capFirst(s1.trim())).filter(Boolean);
+    setLines(edLines().filter((l, i, a) => l.trim() || i < a.length - 1).concat(items.map((s1) => "[ ] " + s1)));
+    $("neItem").value = "";
+    const box = $("neList"); box.scrollTop = box.scrollHeight;
+    try { $("neItem").focus({ preventScroll: true }); } catch (e) {}
+  }
+  $("neItemAdd").addEventListener("click", addItems);
+  $("neItem").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); addItems(); } });
+  $("neClear").addEventListener("click", () => {
+    const before = $("neText").value;
+    setLines(edLines().filter((l) => { const m = l.match(ITEM); return !(m && m[1] !== " "); }));
+    toast("Отмеченные убраны", () => { $("neText").value = before; renderItems(); });
+  });
+  function itemToTask(title) {
+    if (navigator.vibrate) try { navigator.vibrate(30); } catch (e) {}
+    const sh = state.sheetHead;
+    title = capFirst(String(title).trim());
+    if (!title) return;
+    if (!sh || !state.tasks || !mcp || state.offline) { toast("Нет связи с таблицей: задачу сейчас не создать."); return; }
+    const fields = { "Задача": title, "Срок": isoToRu(ruToIso(new Date())), "Приоритет": "Средний", "Статус": OPEN };
+    if (!Object.keys(fields).every((k) => sh.head.includes(k))) { toast("В листе «Задачи» не хватает колонок. Добавьте задачу через «+»."); return; }
+    const line = sh.head.map((h) => (h in fields ? fields[h] : ""));
+    while (line.length && line[line.length - 1] === "") line.pop();
+    appendInBackground(fields, line, sh.hi);
+  }
+
+  // save what is in the editor; with close it also leaves the editor
+  function commitNote(close) {
+    const title = capFirst($("neTitle").value.trim()), text = $("neText").value.replace(/\s+$/, ""), pin = edPin;
+    const x = notes.open;
+    if (!title && !text.trim()) {
+      if (!x && close) { closeNote(); return; } // an empty new note: nothing to keep
+      $("neErr").textContent = "Заметка пустая: напишите заголовок или текст."; $("neErr").hidden = false; return;
+    }
+    if (close) closeNote();
+    if (x) { if (x.title === title && x.text === text && !!x.pin === pin) return; saveNote(x, { title, text, pin }); }
+    else {
+      const nx = Object.assign({ id: "n" + Date.now(), at: stampNow(), saving: true }, { title, text, pin });
+      if (!close) { notes.open = nx; $("neDel").hidden = false; }
+      nx.__p = addNote({ title, text, pin }, nx);
+    }
+  }
+  $("noteEd").addEventListener("submit", (e) => { e.preventDefault(); commitNote(true); });
+  // the phone may close the app in the background: keep the ticks made so far
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden" && notes.open && !$("noteEd").hidden) commitNote(false); });
+  async function addNote(fields, x) {
+    x = x || Object.assign({ id: "n" + Date.now(), at: stampNow(), saving: true }, fields);
     notes.list = (notes.list || []).concat(x); state.writes++; renderNotes();
     try {
       await ensureNotesSheet();
@@ -2570,11 +2727,12 @@ body.notes-mode .controls, body.notes-mode #viz, body.notes-mode #list { display
     } finally { state.writes--; renderNotes(); }
   }
   async function saveNote(x, fields) {
-    const orig = { title: x.title, text: x.text, at: x.at };
+    if (x.__p) { try { await x.__p; } catch (e) {} delete x.__p; } // the note is still being added
+    const orig = { title: x.title, text: x.text, at: x.at, pin: x.pin };
     Object.assign(x, fields, { at: stampNow(), saving: true }); state.writes++; renderNotes();
     try {
       const { row } = await locateNote(x.id);
-      await call(SHEETS, "update_values", { spreadsheetId: FILE_ID, range: NTAB + "!A" + row + ":D" + row, values: [noteLine(x)] });
+      await call(SHEETS, "update_values", { spreadsheetId: FILE_ID, range: NTAB + "!A" + row + ":E" + row, values: [noteLine(x)] });
       x.saving = false; toast("Заметка сохранена");
     } catch (err) {
       Object.assign(x, orig); x.saving = false;
@@ -2604,7 +2762,7 @@ body.notes-mode .controls, body.notes-mode #viz, body.notes-mode #list { display
       actionError(err || {}, false, () => deleteNote(x));
     } finally { x.saving = false; state.writes--; renderNotes(); }
   }
-  setupMic("neTitle"); setupMic("neText");
+  setupMic("neTitle"); setupMic("neText"); setupMic("neItem");
   $("fProjSel").addEventListener("change", (e) => {
     const isNew = e.target.value === NEW_PROJ;
     $("fProj").hidden = !isNew;
