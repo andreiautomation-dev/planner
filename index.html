@@ -851,6 +851,10 @@ body.notes-mode .controls, body.notes-mode #viz, body.notes-mode #list { display
 .nc-pin .ic { width: 16px; height: 16px; }
 .nc-cnt { flex: 0 0 auto; font-family: var(--font-mono); font-size: 0.75rem; color: var(--on-variant); padding: 1px 7px; border-radius: 9px; background: var(--sc); }
 .note-card.pinned { border-left-color: var(--f-today); }
+/* revision 17: notes offline: read-only copy */
+.notes-off { margin: 0; padding: 8px 12px; border-radius: 10px; background: var(--warn-container); color: var(--on-warn-container); font-size: 0.82rem; }
+.note-ed.ro .ne-tools, .note-ed.ro .ne-pin, .note-ed.ro #neSave, .note-ed.ro .mic-btn { display: none; }
+.note-ed.ro .ni { cursor: default; }
 /* revision 16: compact top block: smaller header, tabs, tiles, control row and the collapsed summary */
 .wrap { gap: 8px; }
 header.appbar { padding-block: 6px 5px; }
@@ -1025,6 +1029,9 @@ header.appbar .hd2 { margin-top: 1px; }
   const SHEETS = "Google Sheets", DRIVE = "Google Drive";
   const TAB = "'Задачи'";
   const COLS = ["Задача", "Проект", "Срок", "Приоритет", "Статус", "Заметка", "Выполнено", "Часы"];
+  // every task has its own number in the column «ID», so two equal tasks (e.g. after «Дублировать») are never mixed up
+  const ID_COL = "ID";
+  const newId = () => "t" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   const HOURS_COL = "Часы";
   const hoursOf = (t) => { const v = parseFloat(String(t[HOURS_COL] || "").replace(",", ".")); return isFinite(v) && v > 0 ? v : 0; };
   const fmtH = (h) => (Math.round(h * 100) / 100).toLocaleString("ru-RU") + " ч";
@@ -1115,13 +1122,14 @@ header.appbar .hd2 { margin-top: 1px; }
     const hi = headerIndex(rows);
     if (hi < 0) return null;
     const head = rows[hi].map(cellStr);
-    const idx = COLS.map((c) => head.indexOf(c));
+    const idx = COLS.map((c) => head.indexOf(c)), idI = head.indexOf(ID_COL);
     const out = [];
     rows.slice(hi + 1).forEach((r, i) => {
       r = r || [];
       const o = { row: hi + 2 + i };
       COLS.forEach((c, k) => { o[c] = idx[k] >= 0 ? cellStr(r[idx[k]]) : ""; });
       if (o["Статус"] === "Новая") o["Статус"] = OPEN;
+      o[ID_COL] = idI >= 0 ? cellStr(r[idI]) : "";
       if (COLS.some((c) => o[c] !== "")) out.push(o);
     });
     return out;
@@ -1882,7 +1890,9 @@ header.appbar .hd2 { margin-top: 1px; }
     if (hi < 0) throw { code: "parse_error" };
     const head = rows[hi].map(cellStr);
     const ix = (c) => head.indexOf(c);
-    const same = (r) => r && cellStr(r[ix("Задача")]) === t["Задача"] && cellStr(r[ix("Проект")]) === t["Проект"] && cellStr(r[ix("Срок")]) === t["Срок"];
+    const same = t[ID_COL] && ix(ID_COL) >= 0
+      ? (r) => r && cellStr(r[ix(ID_COL)]) === t[ID_COL]
+      : (r) => r && cellStr(r[ix("Задача")]) === t["Задача"] && cellStr(r[ix("Проект")]) === t["Проект"] && cellStr(r[ix("Срок")]) === t["Срок"];
     let row = null;
     if (t.row && same(rows[t.row - 1])) row = t.row;
     else { const k = rows.findIndex((r, i) => i > hi && same(r)); if (k >= 0) row = k + 1; }
@@ -1891,7 +1901,7 @@ header.appbar .hd2 { margin-top: 1px; }
   }
 
   async function ensureCols(head, hi, names) {
-    const add = names.filter((n) => (n === DONE_COL || n === HOURS_COL) && !head.includes(n));
+    const add = names.filter((n) => (n === DONE_COL || n === HOURS_COL || n === ID_COL) && !head.includes(n));
     if (!add.length) return;
     await call(SHEETS, "update_values", { spreadsheetId: FILE_ID, range: TAB + "!" + colLetter(head.length) + (hi + 1), values: [add] });
     head.push(...add);
@@ -1903,7 +1913,8 @@ header.appbar .hd2 { margin-top: 1px; }
     if (state.noSaveRow) return null;
     let res;
     try {
-      res = await call(SHEETS, "save_row", { sheet: TAB.replace(/^'|'$/g, ""), match: { "Задача": match["Задача"], "Проект": match["Проект"], "Срок": match["Срок"] }, row: hint || 0, set });
+      const m = match[ID_COL] ? { [ID_COL]: match[ID_COL] } : { "Задача": match["Задача"], "Проект": match["Проект"], "Срок": match["Срок"] };
+      res = await call(SHEETS, "save_row", { sheet: TAB.replace(/^'|'$/g, ""), match: m, row: hint || 0, set });
     } catch (e) {
       if (e && /Неизвестная операция|save_row/.test(e.message || "")) { state.noSaveRow = true; return null; }
       throw e;
@@ -1990,6 +2001,7 @@ header.appbar .hd2 { margin-top: 1px; }
     if (!fields["Задача"]) { err.textContent = "Введите название задачи."; err.hidden = false; $("fTitle").focus(); return; }
     if (!mcp || state.offline) { err.textContent = state.offline ? "Нет связи с таблицей: сохранить сейчас нельзя." : "Здесь страница не может писать в Google Таблицу."; err.hidden = false; return; }
     if (editing) return saveEdit(fields);
+    fields[ID_COL] = newId();
     // fast path: the column order is known from the last read and no column is missing, so one append is enough;
     // the form closes at once and the task shows in the list as «сохраняю…» until the sheet confirms
     const sh = state.sheetHead, need = Object.keys(fields).filter((k) => fields[k] && k !== "Задача");
@@ -2157,7 +2169,7 @@ header.appbar .hd2 { margin-top: 1px; }
   // last good copy of the list, kept in this browser so the page still shows tasks without a connection
   const CACHE = "planner.cache.v1";
   function saveCache() {
-    try { localStorage.setItem(CACHE, JSON.stringify({ at: Date.now(), tasks: state.tasks.filter((t) => !t.pending).map((t) => { const o = { row: t.row }; COLS.forEach((c) => { o[c] = t[c]; }); return o; }) })); } catch (e) {}
+    try { localStorage.setItem(CACHE, JSON.stringify({ at: Date.now(), tasks: state.tasks.filter((t) => !t.pending).map((t) => { const o = { row: t.row, [ID_COL]: t[ID_COL] || "" }; COLS.forEach((c) => { o[c] = t[c]; }); return o; }) })); } catch (e) {}
   }
   function readCache() {
     try { const c = JSON.parse(localStorage.getItem(CACHE) || "null"); if (c && Array.isArray(c.tasks)) return c; } catch (e) {}
@@ -2180,13 +2192,15 @@ header.appbar .hd2 { margin-top: 1px; }
     if (!state.tasks) renderList();
     try {
       const tasks = await fetchTasks();
-      const prevMap = new Map((state.tasks || []).map((t) => [t["Задача"] + "|" + t["Проект"], t.prevStatus]));
+      const key = (t) => t[ID_COL] || t["Задача"] + "|" + t["Проект"];
+      const prevMap = new Map((state.tasks || []).map((t) => [key(t), t.prevStatus]));
       const pend = (state.tasks || []).filter((t) => t.pending);
-      state.tasks = tasks.map((t) => { const p = prevMap.get(t["Задача"] + "|" + t["Проект"]); if (p) t.prevStatus = p; return classify(t); }).concat(pend);
+      state.tasks = tasks.map((t) => { const p = prevMap.get(key(t)); if (p) t.prevStatus = p; return classify(t); }).concat(pend);
       if (openTask && !state.tasks.includes(openTask)) {
         const o = openTask;
-        openTask = state.tasks.find((t) => t["Задача"] === o["Задача"] && t["Проект"] === o["Проект"] && t["Срок"] === o["Срок"]) || null;
+        openTask = state.tasks.find((t) => (o[ID_COL] ? t[ID_COL] === o[ID_COL] : t["Задача"] === o["Задача"] && t["Проект"] === o["Проект"] && t["Срок"] === o["Срок"])) || null;
       }
+      if (!state.writes && tasks.some((t) => !t[ID_COL])) fillIds(tasks).catch(() => {}); // once: old tasks get their numbers
       state.updatedAt = new Date();
       retried = false; state.offline = false; state.cachedAt = null;
       saveCache();
@@ -2197,6 +2211,23 @@ header.appbar .hd2 { margin-top: 1px; }
       state.loading = false; btn.classList.remove("loading");
       render();
     }
+  }
+
+  // writes the «ID» column in one call: the header (added after the last column if missing) and a number for every task without one
+  async function fillIds(tasks) {
+    const sh = state.sheetHead; if (!sh) return;
+    let col = sh.head.indexOf(ID_COL);
+    const addHead = col < 0;
+    if (addHead) { col = sh.head.length; while (col > 0 && !sh.head[col - 1]) col--; }
+    const last = Math.max(...tasks.map((t) => t.row || 0));
+    if (last <= sh.hi + 1 && !addHead) return;
+    const byRow = new Map(tasks.map((t) => [t.row, t])), fresh = new Map();
+    const vals = [[ID_COL]];
+    for (let r = sh.hi + 2; r <= last; r++) { const t = byRow.get(r); if (t && !t[ID_COL]) fresh.set(t, newId()); vals.push([t ? t[ID_COL] || fresh.get(t) : ""]); }
+    await call(SHEETS, "update_values", { spreadsheetId: FILE_ID, range: TAB + "!" + colLetter(col) + (sh.hi + 1), values: vals });
+    fresh.forEach((id, t) => { if (!t[ID_COL]) t[ID_COL] = id; }); // only after the sheet has them
+    if (addHead) sh.head[col] = ID_COL;
+    saveCache();
   }
 
   function handleError(err) {
@@ -2238,7 +2269,7 @@ header.appbar .hd2 { margin-top: 1px; }
   async function editInBackground(t, fields) {
     if (t.saving) return;
     const KEYS = ["Задача", "Проект", "Срок", "Приоритет", "Статус", "Заметка", HOURS_COL, DONE_COL];
-    const orig = {}; KEYS.forEach((k) => { orig[k] = t[k]; });
+    const orig = {}; KEYS.forEach((k) => { orig[k] = t[k]; }); orig[ID_COL] = t[ID_COL];
     const was = orig["Статус"], now = fields["Статус"];
     const stamp = now === DONE && was !== DONE ? isoToRu(ruToIso(new Date())) : was === DONE && now !== DONE ? "" : null;
     Object.assign(t, fields); if (stamp !== null) t[DONE_COL] = stamp;
@@ -2314,7 +2345,7 @@ header.appbar .hd2 { margin-top: 1px; }
     if (!mcp || t.saving) return;
     const KEYS = ["Срок", "Статус", DONE_COL];
     const orig = {}; KEYS.forEach((k) => { orig[k] = t[k]; });
-    const match = { "Задача": t["Задача"], "Проект": t["Проект"], "Срок": t["Срок"] };
+    const match = { "Задача": t["Задача"], "Проект": t["Проект"], "Срок": t["Срок"], [ID_COL]: t[ID_COL] };
     // overdue, today or no date: tomorrow; already tomorrow or later: one more day after its own date
     const due = parseDate(t["Срок"]), tmr = dayDate(1);
     const to = due && due >= tmr ? new Date(due.getFullYear(), due.getMonth(), due.getDate() + 1) : tmr;
@@ -2334,7 +2365,7 @@ header.appbar .hd2 { margin-top: 1px; }
       t.row = row; t.saving = false; state.updatedAt = new Date(); saveCache();
       toast(to.getTime() === tmr.getTime() ? "Перенесено на завтра" : "Перенесено на " + set["Срок"].slice(0, 5), async () => {
         const back = {}; KEYS.forEach((k) => { if (k in set) back[k] = orig[k] || ""; });
-        const m2 = { "Задача": t["Задача"], "Проект": t["Проект"], "Срок": t["Срок"] };
+        const m2 = { "Задача": t["Задача"], "Проект": t["Проект"], "Срок": t["Срок"], [ID_COL]: t[ID_COL] };
         Object.assign(t, back); t.saving = true; state.writes++; classify(t); render();
         try { const r = await saveRowFast(m2, t.row, back); if (!r) await load(true); }
         catch (e) { actionError(e || {}); await load(true); }
@@ -2538,7 +2569,11 @@ header.appbar .hd2 { margin-top: 1px; }
   const ITEM = /^\s*\[( |x|X|х|Х)\]\s?(.*)$/;
   const isList = (text) => String(text || "").split("\n").some((l) => ITEM.test(l));
   const countItems = (text) => { let n = 0, on = 0; for (const l of String(text || "").split("\n")) { const m = l.match(ITEM); if (m) { n++; if (m[1] !== " ") on++; } } return { n, on }; };
-  const notes = { list: null, loading: false, open: null, q: "" };
+  const notes = { list: null, loading: false, open: null, q: "", offline: false, ro: false };
+  // offline copy of the notes, like the one of the tasks: without a connection they can still be read
+  const NCACHE = "planner.notes.v1";
+  const saveNotesCache = () => { try { localStorage.setItem(NCACHE, JSON.stringify({ at: Date.now(), list: notes.list.map((x) => ({ title: x.title, text: x.text, at: x.at, id: x.id, pin: !!x.pin })) })); } catch (e) {} };
+  try { const c = JSON.parse(localStorage.getItem(NCACHE) || "null"); if (c && Array.isArray(c.list)) { notes.list = c.list; notes.offline = true; } } catch (e) {}
   const stampNow = () => { const d = new Date(); return isoToRu(ruToIso(d)) + " " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); };
   let tab = "tasks";
   try { if (localStorage.getItem("planner.tab") === "notes") tab = "notes"; } catch (e) {}
@@ -2566,11 +2601,12 @@ header.appbar .hd2 { margin-top: 1px; }
   async function loadNotes() {
     if (!mcp) { renderNotes(); return; }
     notes.loading = true; renderNotes();
-    try { notes.list = (await readNotes()).list; }
-    catch (err) { notice("warn", "Не удалось загрузить заметки. Попробуйте ещё раз.", { label: "Повторить", run: loadNotes }); }
+    try { notes.list = (await readNotes()).list; notes.offline = false; }
+    catch (err) { notes.offline = !!notes.list; notice("warn", notes.list ? "Не удалось обновить заметки: показана сохранённая копия." : "Не удалось загрузить заметки. Попробуйте ещё раз.", { label: "Повторить", run: loadNotes }); }
     finally { notes.loading = false; renderNotes(); }
   }
   function renderNotes() {
+    if (notes.list && !notes.offline && !notes.loading) saveNotesCache();
     const n = notes.list ? notes.list.length : 0;
     $("notesN").textContent = notes.list ? String(n) : "";
     if (tab !== "notes") return;
@@ -2579,6 +2615,7 @@ header.appbar .hd2 { margin-top: 1px; }
     const q = norm(notes.q.trim());
     const shown = notes.list.filter((x) => !q || norm(x.title + " " + x.text).includes(q))
       .sort((a, b) => (b.pin - a.pin) || (b.id || "").localeCompare(a.id || "")); // pinned, then newest first
+    if (((notes.offline && !notes.loading) || state.offline || !mcp)) { const o = document.createElement("p"); o.className = "notes-off"; o.textContent = "Нет связи с таблицей: показана сохранённая копия, заметки можно только читать."; box.append(o); }
     if (!shown.length) { const e = document.createElement("div"); e.className = "empty"; e.textContent = q ? "Ничего не найдено." : "Заметок пока нет. Нажмите «+», чтобы написать первую."; box.append(e); return; }
     for (const x of shown) {
       const c = document.createElement("button"); c.type = "button"; c.className = "note-card" + (x.saving ? " saving" : "") + (x.pin ? " pinned" : "");
@@ -2603,12 +2640,17 @@ header.appbar .hd2 { margin-top: 1px; }
   $("noteAdd").addEventListener("click", () => openNote(null));
 
   function openNote(x) {
-    if (!mcp || state.offline) { notice("warn", "Нет связи с таблицей: заметки сейчас нельзя изменить."); return; }
+    const ro = !mcp || state.offline || notes.offline;
+    if (ro && !x) { notice("warn", "Нет связи с таблицей: заметки сейчас нельзя изменить."); return; }
     if (x && x.saving) return;
-    notes.open = x;
+    notes.open = x; notes.ro = ro;
+    $("noteEd").classList.toggle("ro", ro);
+    $("neTitle").readOnly = ro; $("neText").readOnly = ro;
+    for (const id of ["neMode", "neClear", "nePin", "neSave"]) $(id).disabled = ro;
     $("neTitle").value = x ? x.title : ""; $("neText").value = x ? x.text : ""; $("neItem").value = "";
     $("neDate").textContent = x && x.at ? x.at : "";
-    $("neDel").hidden = !x; $("neErr").hidden = true;
+    $("neDel").hidden = !x || ro; $("neErr").hidden = !ro;
+    if (ro) $("neErr").textContent = "Нет связи с таблицей: заметку можно только читать.";
     setPin(!!(x && x.pin));
     setListMode(!!(x && isList(x.text)));
     $("noteEd").hidden = false; document.body.classList.add("modal");
@@ -2645,7 +2687,7 @@ header.appbar .hd2 { margin-top: 1px; }
   function setListMode(on) {
     listMode = on;
     $("noteEd").classList.toggle("list-mode", on);
-    $("neList").hidden = !on; $("neAddRow").hidden = !on;
+    $("neList").hidden = !on; $("neAddRow").hidden = !on || notes.ro;
     $("neMode").textContent = on ? "Как текст" : "Сделать списком";
     renderItems();
   }
@@ -2676,7 +2718,7 @@ header.appbar .hd2 { margin-top: 1px; }
       const t = document.createElement("span"); t.className = "ni-t"; t.textContent = m[2];
       r.append(bx, t);
       const toggle = () => { const ls = edLines(); ls[i] = (on ? "[ ] " : "[x] ") + m[2]; setLines(ls); };
-      r.addEventListener("click", toggle);
+      if (notes.ro) r.setAttribute("aria-disabled", "true"); else r.addEventListener("click", toggle);
       r.addEventListener("keydown", (e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); toggle(); } });
       box.append(r);
     });
@@ -2702,6 +2744,7 @@ header.appbar .hd2 { margin-top: 1px; }
 
   // save what is in the editor; with close it also leaves the editor
   function commitNote(close) {
+    if (notes.ro) { if (close) closeNote(); return; } // read-only copy: nothing to save
     const title = capFirst($("neTitle").value.trim()), text = $("neText").value.replace(/\s+$/, ""), pin = edPin;
     const x = notes.open;
     if (!title && !text.trim()) {
