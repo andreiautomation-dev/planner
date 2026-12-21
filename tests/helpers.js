@@ -4,7 +4,7 @@ const path = require("path");
 const { test: base, expect } = require("@playwright/test");
 
 const ROOT = path.resolve(__dirname, "..");
-const APP = "http://planner.test/index.html";
+const APP = "https://planner.test/index.html";
 const NOW = new Date("2026-12-21T10:00:00");
 
 // date «DD.MM.YYYY» n days from the fixed test day
@@ -29,6 +29,9 @@ class FakeSheet {
     this.calls.push(tool);
     switch (tool) {
       case "ping": return { title: "Планировщик задач" };
+      case "push_key": if (this.oldScript) throw new Error("Неизвестная операция: push_key"); return { key: "BPm0dA3SqvMm7Ds2Jg0ZHtwD7HUYmbkjVE_39GzLjL5vKGHmMSs6LyGfKpWdw0dZ-ZTyobCCMZ7bOfAMJaVgSkQ" };
+      case "push_on": this.push = input; return { on: true, phones: 1, sent: 201, hour: 8 };
+      case "push_off": this.pushOff = input; return { on: false, phones: 0 };
       case "get_values": { const { sheet } = parseRange(input.range); return { values: this.sheets[sheet] ? this.sheets[sheet].map((r) => r.map(String)) : [] }; }
       case "update_values": {
         const { sheet, c, r } = parseRange(input.range); const g = this.grid(sheet);
