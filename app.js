@@ -1584,6 +1584,24 @@ $("pushItem").addEventListener("click", async () => {
 });
 renderPush();
 
+// ---------- versions at the bottom of «⋮»: the app (offline copy in use) and the sheet's script ----------
+// «Приложение 55» tells whether the update reached the phone; «скрипт 4» whether Code.gs was updated (older scripts send no number)
+const ver = { app: "", script: "" };
+const renderVersion = () => {
+  const en = document.documentElement.lang === "en";
+  const parts = [];
+  if (ver.app) parts.push((en ? "App " : "Приложение ") + ver.app);
+  if (ver.script) parts.push((en ? "script " : "скрипт ") + (ver.script === "old" ? (en ? "old, update Code.gs" : "старый, обновите Code.gs") : ver.script));
+  $("verLine").textContent = parts.join(" · ");
+};
+async function loadVersion() {
+  try { const k = (await caches.keys()).map((x) => x.match(/^planner-shell-v(\d+)$/)).find(Boolean); if (k) ver.app = k[1]; } catch (e) {}
+  try { const p = payloadOf(await call(SHEETS, "ping", {})); ver.script = p && p.version ? String(p.version) : "old"; } catch (e) {}
+  renderVersion();
+}
+// the connection item is added to the menu later by adapter.js: keep the versions last
+$("moreBtn").addEventListener("click", () => { const m = $("moreMenu"); if (m.lastElementChild !== $("verLine")) m.appendChild($("verLine")); });
+
 // search lives in the «⋮» menu; the field shows above the list while it is open or has text
 const showSearch = (on) => { $("searchRow").hidden = !on; if (on) setTimeout(() => $("q").focus(), 0); };
 $("searchItem").addEventListener("click", () => showSearch($("searchRow").hidden));
@@ -1636,6 +1654,6 @@ document.addEventListener("DOMContentLoaded", () => {
   render();
   state.loading = true; if (!state.tasks) renderList();
   (window.claude && window.claude.use ? window.claude.use("mcp") : Promise.resolve(null))
-    .then((m) => { state.loading = false; mcp = m; if (!mcp) { noMcp(); render(); } else { load(); loadNotes(); } setTab(tab); })
+    .then((m) => { state.loading = false; mcp = m; if (!mcp) { noMcp(); render(); } else { load(); loadNotes(); loadVersion(); } setTab(tab); })
     .catch(() => { state.loading = false; noMcp(); render(); });
 });

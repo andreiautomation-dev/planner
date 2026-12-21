@@ -10,6 +10,9 @@
  * Ключ: функция setup → «Выполнить», ключ в журнале. Адрес: Управление развертываниями → URL веб-приложения.
  */
 
+/** Номер версии скрипта: приложение показывает его в меню «⋮» («скрипт 4»). Увеличивать при каждой правке. */
+var SCRIPT_VERSION = 4;
+
 function setup() {
   var props = PropertiesService.getScriptProperties();
   var key = props.getProperty('TOKEN');
@@ -46,16 +49,18 @@ function doPost(e) {
   if (req.tool === 'push_text') return out_({ payload: pushText_(req.input || {}) });
   var key = PropertiesService.getScriptProperties().getProperty('TOKEN');
   if (!key || req.token !== key) return out_({ error: { code: 'forbidden' } });
-  var lock = LockService.getScriptLock();
+  // reads run side by side; only writes wait for each other, so two phones never write over each other
+  var lock = READS_[req.tool] ? null : LockService.getScriptLock();
   try {
-    lock.waitLock(20000);
+    if (lock) lock.waitLock(20000);
     return out_({ payload: handle_(req.tool, req.input || {}) });
   } catch (err) {
     return out_({ error: { code: 'tool_error', message: String(err && err.message || err) } });
   } finally {
-    try { lock.releaseLock(); } catch (e2) {}
+    try { if (lock) lock.releaseLock(); } catch (e2) {}
   }
 }
+var READS_ = { ping: 1, get_values: 1, get_spreadsheet: 1, push_key: 1 };
 
 function out_(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
@@ -65,7 +70,7 @@ function handle_(tool, input) {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   switch (tool) {
     case 'ping':
-      return { title: ss.getName(), push: 1 };
+      return { title: ss.getName(), push: 1, version: SCRIPT_VERSION };
 
     case 'push_key':
       return { key: vapid_().pub };
@@ -167,12 +172,19 @@ function saveRow_(ss, input) {
   if (hint > hi + 1 && hint <= grid.length && same(grid[hint - 1])) row = hint;
   else for (var j = hi + 1; j < grid.length; j++) { if (same(grid[j])) { row = j + 1; break; } }
   if (row < 0) return { error: 'row_moved' };
-  var set = input.set || {};
+  var set = input.set || {}, put = {};
   Object.keys(set).forEach(function (k) {
     var c = head.indexOf(k);
     if (c < 0) { head.push(k); c = head.length - 1; sh.getRange(hi + 1, c + 1).setValue(k); }
-    sh.getRange(row, c + 1).setValue(cell_(set[k] === null || set[k] === undefined ? '' : set[k]));
+    put[c] = cell_(set[k] === null || set[k] === undefined ? '' : set[k]);
   });
+  // one write for the whole span of changed cells; the cells in between keep their value or formula
+  var cols = Object.keys(put).map(Number);
+  if (cols.length) {
+    var c0 = Math.min.apply(null, cols), n = Math.max.apply(null, cols) - c0 + 1;
+    var r = sh.getRange(row, c0 + 1, 1, n), vals = r.getValues()[0], forms = r.getFormulas()[0];
+    r.setValues([vals.map(function (v, i) { return (c0 + i) in put ? put[c0 + i] : (forms[i] || v); })]);
+  }
   return { row: row };
 }
 

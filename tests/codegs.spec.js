@@ -10,8 +10,25 @@ const CODE = fs.readFileSync(path.resolve(__dirname, "../apps-script/Code.gs"), 
 const signed = (a) => Array.from(a, (b) => (b > 127 ? b - 256 : b));
 const unsigned = (a) => Buffer.from(a.map((b) => b & 255));
 
-function gas({ rows, today = "20261221", code = 201 } = {}) {
-  const props = {}, fetches = [], triggers = [];
+// a sheet over a grid of strings; formulas[«r,c»] marks a formula cell (1-based); every write is logged
+function fakeSheet(rows, writes, formulas) {
+  const width = () => Math.max(...rows.map((r) => r.length));
+  const range = (r, c, nr = 1, nc = 1) => {
+    const cell = (i, j) => (rows[r - 1 + i] || [])[c - 1 + j] ?? "";
+    const grid = (f) => Array.from({ length: nr }, (_, i) => Array.from({ length: nc }, (_, j) => f(i, j)));
+    return {
+      getDisplayValues: () => grid((i, j) => String(cell(i, j))),
+      getValues: () => grid(cell),
+      getFormulas: () => grid((i, j) => formulas[(r + i) + "," + (c + j)] || ""),
+      setValue: (v) => { writes.push(["setValue", r, c]); (rows[r - 1] = rows[r - 1] || [])[c - 1] = v; },
+      setValues: (vs) => { writes.push(["setValues", r, c, nr, nc]); vs.forEach((row, i) => row.forEach((v, j) => { (rows[r - 1 + i] = rows[r - 1 + i] || [])[c - 1 + j] = v; })); },
+    };
+  };
+  return { getLastRow: () => rows.length, getLastColumn: width, getRange: range, getDataRange: () => range(1, 1, rows.length, width()) };
+}
+
+function gas({ rows, today = "20261221", code = 201, formulas = {} } = {}) {
+  const props = {}, fetches = [], triggers = [], locks = [], writes = [];
   const ctx = {
     Utilities: {
       DigestAlgorithm: { SHA_256: "sha256" },
@@ -28,8 +45,8 @@ function gas({ rows, today = "20261221", code = 201 } = {}) {
       newTrigger: (fn) => { const b = { timeBased: () => b, atHour: (h) => { b.h = h; return b; }, nearMinute: () => b, everyDays: () => b, inTimezone: (z) => { b.z = z; return b; }, create: () => { const t = { getHandlerFunction: () => fn, hour: b.h, tz: b.z }; triggers.push(t); return t; } }; return b; },
     },
     UrlFetchApp: { fetch: (url, o) => { fetches.push({ url, o }); return { getResponseCode: () => (typeof code === "function" ? code(url) : code) }; } },
-    SpreadsheetApp: { getActiveSpreadsheet: () => ({ getName: () => "Планировщик задач", getSheetByName: (n) => (n === "Задачи" && rows ? { getLastRow: () => rows.length, getDataRange: () => ({ getDisplayValues: () => rows }) } : null) }) },
-    LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
+    SpreadsheetApp: { getActiveSpreadsheet: () => ({ getName: () => "Планировщик задач", getSheetByName: (n) => (n === "Задачи" && rows ? fakeSheet(rows, writes, formulas) : null) }) },
+    LockService: { getScriptLock: () => ({ waitLock() { locks.push(1); }, releaseLock() {} }) },
     ContentService: { MimeType: { JSON: "json" }, createTextOutput: (s) => ({ setMimeType: () => JSON.parse(s) }) },
     Logger: { log() {} },
     BigInt, JSON, Math, Date, String, Number,
@@ -38,7 +55,7 @@ function gas({ rows, today = "20261221", code = 201 } = {}) {
   vm.runInContext(CODE, ctx);
   props.TOKEN = "k".repeat(40);
   const post = (tool, input, token = props.TOKEN) => ctx.doPost({ postData: { contents: JSON.stringify({ token, tool, input }) } });
-  return { ctx, props, fetches, triggers, post };
+  return { ctx, props, fetches, triggers, post, locks, writes, rows };
 }
 
 const HEAD = ["Задача", "Проект", "Срок", "Приоритет", "Статус", "Заметка", "Выполнено", "Часы", "ID"];
@@ -126,5 +143,34 @@ test.describe("Code.gs: напоминания", () => {
     expect(g.post("push_off", { endpoint: EP }).payload).toEqual({ on: false, phones: 0 });
     expect(g.triggers).toHaveLength(0);
     expect(g.post("push_on", { endpoint: "javascript:x", secret: SECRET }).error.code).toBe("tool_error");
+  });
+});
+
+test.describe("Code.gs: скорость", () => {
+  test("чтение без очереди, запись в очереди; ping отдаёт версию", () => {
+    const g = gas({ rows: ROWS.map((r) => r.slice()) });
+    expect(g.post("ping", {}).payload.version).toBeGreaterThanOrEqual(4);
+    g.post("get_values", { range: "'Задачи'!A1:Z" });
+    expect(g.locks).toHaveLength(0);
+    g.post("save_row", { sheet: "Задачи", match: { ID: "t1" }, set: { "Статус": "Готово" } });
+    expect(g.locks).toHaveLength(1);
+  });
+
+  test("save_row пишет строку одной записью и не трогает формулы между полями", () => {
+    const rows = ROWS.map((r) => r.slice());
+    rows[2][5] = 42; // F3 shows a formula result
+    const g = gas({ rows, formulas: { "3,6": "=1+41" } });
+    const r = g.post("save_row", { sheet: "Задачи", match: { ID: "t2" }, set: { "Статус": "Готово", "Выполнено": "21.12.2026" } }).payload;
+    expect(r).toEqual({ row: 3 });
+    expect(g.writes).toEqual([["setValues", 3, 5, 1, 3]]);
+    expect(g.rows[2].slice(4, 7)).toEqual(["Готово", "=1+41", "21.12.2026"]);
+    expect(g.rows[2][0]).toBe("Старая");
+  });
+
+  test("save_row с новой колонкой дописывает заголовок", () => {
+    const g = gas({ rows: ROWS.map((r) => r.slice()) });
+    g.post("save_row", { sheet: "Задачи", match: { ID: "t5" }, set: { "Новая": "x" } });
+    expect(g.rows[0][9]).toBe("Новая");
+    expect(g.rows[5][9]).toBe("x");
   });
 });
