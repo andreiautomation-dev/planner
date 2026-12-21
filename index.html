@@ -1217,20 +1217,29 @@ header.appbar .sub { flex: 0 0 auto; }
   }
 
   // Dense row: status square, title, due date on the right. Tapping the row opens the details under it.
-  const openRows = new Set();
+  // One open task at a time, remembered by the task itself (not by its row number, which shifts after a delete or a new row)
+  let openTask = null;
   function taskRow(t) {
     const row = document.createElement("article");
-    const key = t.row + "|" + (t["Задача"] || "");
-    row.className = "task " + t.kind + (t.saving ? " saving" : "") + (openRows.has(key) ? " open" : "");
+    const isOpen = t === openTask;
+    row.className = "task " + t.kind + (t.saving ? " saving" : "") + (isOpen ? " open" : "");
     const name = t["Задача"] || "без названия";
     const canWrite = !!mcp && !state.offline;
-    const toggleOpen = () => { if (openRows.has(key)) openRows.delete(key); else openRows.add(key); row.classList.toggle("open"); title.setAttribute("aria-expanded", String(row.classList.contains("open"))); };
+    const toggleOpen = () => {
+      if (openTask === t) { openTask = null; row.classList.remove("open"); }
+      else {
+        openTask = t;
+        document.querySelectorAll(".task.open").forEach((r) => { r.classList.remove("open"); const tt = r.querySelector(".title"); if (tt) tt.setAttribute("aria-expanded", "false"); });
+        row.classList.add("open");
+      }
+      title.setAttribute("aria-expanded", String(row.classList.contains("open")));
+    };
     row.addEventListener("click", (e) => { if (e.target.closest("button, select, a, input, textarea, [role=button]")) return; toggleOpen(); });
     const done = t.kind === "done", failed = t.kind === "failed";
 
 
     const title = document.createElement("div"); title.className = "title";
-    title.tabIndex = 0; title.setAttribute("role", "button"); title.setAttribute("aria-expanded", String(openRows.has(key)));
+    title.tabIndex = 0; title.setAttribute("role", "button"); title.setAttribute("aria-expanded", String(isOpen));
     title.setAttribute("aria-label", "Подробности: " + name);
     title.addEventListener("click", toggleOpen);
     title.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggleOpen(); } });
@@ -2057,6 +2066,10 @@ header.appbar .sub { flex: 0 0 auto; }
       const prevMap = new Map((state.tasks || []).map((t) => [t["Задача"] + "|" + t["Проект"], t.prevStatus]));
       const pend = (state.tasks || []).filter((t) => t.pending);
       state.tasks = tasks.map((t) => { const p = prevMap.get(t["Задача"] + "|" + t["Проект"]); if (p) t.prevStatus = p; return classify(t); }).concat(pend);
+      if (openTask && !state.tasks.includes(openTask)) {
+        const o = openTask;
+        openTask = state.tasks.find((t) => t["Задача"] === o["Задача"] && t["Проект"] === o["Проект"] && t["Срок"] === o["Срок"]) || null;
+      }
       state.updatedAt = new Date();
       retried = false; state.offline = false; state.cachedAt = null;
       saveCache();
