@@ -28,7 +28,7 @@ class FakeSheet {
   handle(tool, input) {
     this.calls.push(tool);
     switch (tool) {
-      case "ping": return { title: "Планировщик задач" };
+      case "ping": return this.version ? { title: "Планировщик задач", version: this.version } : { title: "Планировщик задач" };
       case "push_key": if (this.oldScript) throw new Error("Неизвестная операция: push_key"); return { key: "BPm0dA3SqvMm7Ds2Jg0ZHtwD7HUYmbkjVE_39GzLjL5vKGHmMSs6LyGfKpWdw0dZ-ZTyobCCMZ7bOfAMJaVgSkQ" };
       case "push_on": this.push = input; return { on: true, phones: 1, sent: 201, hour: 8 };
       case "push_off": this.pushOff = input; return { on: false, phones: 0 };

@@ -377,6 +377,8 @@ header.appbar h1 { font-stretch: normal; }
 .mitem .mv { color: var(--on-variant); font-size: 0.82rem; }
 .mitem:hover, .mitem:focus-visible { background: var(--sc-high); outline: none; }
 .mitem[disabled] { opacity: 0.5; cursor: default; }
+.mver { font-size: 0.72rem; color: var(--on-variant); padding: 6px 10px 2px; border-top: 1px solid var(--outline-variant, rgba(127,127,127,.25)); margin-top: 4px; }
+.mver:empty { display: none; }
 #themeTxt { display: inline; }
 .mitem.lang-btn { width: 100%; height: auto; flex: none !important; font-weight: 400; letter-spacing: 0; }
 .mitem .lang-code { width: 20px; text-align: center; font-family: var(--font-mono); font-size: 0.75rem; font-weight: 600; color: var(--on-variant); }
