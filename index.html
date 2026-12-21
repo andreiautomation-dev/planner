@@ -871,6 +871,20 @@ header.appbar .hd2 { margin-top: 1px; }
   const FILE_ID = "1R320oDlMzfjUMxhpg8dA8msA5xYZA-Io2s-T4Ljwvas";
   const ICON = (name, cls) => '<svg class="ic' + (cls ? " " + cls : "") + '" aria-hidden="true" focusable="false"><use href="#ic-' + name + '"/></svg>';
   const SHEETS = "Google Sheets", DRIVE = "Google Drive";
+  // the phone's «Back» closes what is open on top (a note, the task form) instead of leaving the app:
+  // each such layer adds a history entry; closing it on screen removes that entry again
+  const layers = []; let skipPop = 0;
+  function pushLayer(name, close) {
+    if (layers.some((l) => l.name === name)) return;
+    layers.push({ name, close });
+    try { history.pushState({ layer: name }, ""); } catch (e) {}
+  }
+  function dropLayer(name) {
+    const i = layers.findIndex((l) => l.name === name); if (i < 0) return;
+    layers.splice(i, 1); skipPop++;
+    try { history.back(); } catch (e) { skipPop--; }
+  }
+  window.addEventListener("popstate", () => { if (skipPop) { skipPop--; return; } const l = layers.pop(); if (l) l.close(); });
   const TAB = "'Задачи'";
   const COLS = ["Задача", "Проект", "Срок", "Приоритет", "Статус", "Заметка", "Выполнено", "Часы"];
   // every task has its own number in the column «ID», so two equal tasks (e.g. after «Дублировать») are never mixed up
@@ -2276,7 +2290,7 @@ header.appbar .hd2 { margin-top: 1px; }
     openForm(true);
   }
   function openForm(isCopy) {
-    const f = $("addForm"); f.hidden = false; $("fErr").hidden = true;
+    const f = $("addForm"); if (f.hidden) pushLayer("form", closeForm); f.hidden = false; $("fErr").hidden = true;
     if (isCopy !== true && isCopy !== "edit" && $("formTitle").textContent !== "Новая задача") {
       // leaving a copy or edit draft: start a clean new task
       editing = null; $("fSave").textContent = SAVE_NEW;
@@ -2349,7 +2363,7 @@ header.appbar .hd2 { margin-top: 1px; }
   }
 
   function closeForm() {
-    stopMic();
+    stopMic(); dropLayer("form");
     $("addForm").hidden = true; $("scrim").hidden = true; document.body.classList.remove("modal");
     if (editing) { editing = null; $("fSave").textContent = SAVE_NEW; $("formTitle").textContent = "Новая задача"; $("addForm").reset(); renderForm(); }
   }
@@ -2499,10 +2513,11 @@ header.appbar .hd2 { margin-top: 1px; }
     if (ro) $("neErr").textContent = "Нет связи с таблицей: заметку можно только читать.";
     setPin(!!(x && x.pin));
     setListMode(!!(x && isList(x.text)));
+    if ($("noteEd").hidden) pushLayer("note", () => commitNote(true));
     $("noteEd").hidden = false; document.body.classList.add("modal");
     if (!x) setTimeout(() => { try { $("neTitle").focus({ preventScroll: true }); } catch (e) {} }, 60);
   }
-  function closeNote() { stopMic(); $("noteEd").hidden = true; document.body.classList.remove("modal"); notes.open = null; }
+  function closeNote() { stopMic(); dropLayer("note"); $("noteEd").hidden = true; document.body.classList.remove("modal"); notes.open = null; }
   // «Назад» keeps what was changed, the same as «Сохранить»: ticks in a shopping list must not be lost
   $("neBack").addEventListener("click", () => commitNote(true));
   $("noteEd").addEventListener("keydown", (e) => { if (e.key === "Escape") commitNote(true); });
