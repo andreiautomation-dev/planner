@@ -36,7 +36,11 @@
       return post(tool, input);
     },
   });
-  window.claude = Object.freeze({ use: function (name) { return Promise.resolve(name === "mcp" ? mcp : null); } });
+  window.claude = Object.freeze({
+    use: function (name) { return Promise.resolve(name === "mcp" ? mcp : null); },
+    // the script address, for the morning reminders (the service worker asks it for the text)
+    scriptUrl: function () { return conn && conn.url || ""; },
+  });
 
   // ---------- connection setup screen ----------
   var css = "\
