@@ -1,0 +1,11 @@
+{
+  "name": "planner-tests",
+  "private": true,
+  "description": "Автотесты приложения «Планировщик задач» (само приложение сборки не требует)",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0"
+  }
+}
