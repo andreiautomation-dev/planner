@@ -788,6 +788,36 @@ header.appbar .sub { flex: 0 0 auto; }
 .det-acts.grid > .meta.in-acts { grid-row: 1; grid-column: 1 / -2; margin: 0; flex-wrap: nowrap; min-width: 0; align-self: center; }
 .det-acts.grid > .proj-line.in-acts { grid-row: 2; grid-column: 1 / -2; margin: 0; align-self: center; min-width: 0; }
 .det-acts.grid > .note.in-acts { grid-row: 2; grid-column: 1 / -2; margin: 0; align-self: center; min-width: 0; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+/* revision 14: tabs «Задачи | Заметки» and the notes section */
+.tabs { display: flex; gap: 4px; margin: 10px 0 2px; padding: 4px; background: var(--sc); border-radius: 12px; }
+.tabs button { flex: 1 1 0; min-height: 36px; border: 0; border-radius: 9px; background: transparent; color: var(--on-variant); font: inherit; font-size: 0.9rem; font-weight: 600; cursor: pointer; }
+.tabs button[aria-selected="true"] { background: var(--sc-low); color: var(--primary); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08); }
+.tab-n { font-family: var(--font-mono); font-weight: 500; font-size: 0.8rem; color: var(--on-variant); margin-left: 4px; }
+body.notes-mode .controls, body.notes-mode #viz, body.notes-mode #list { display: none !important; }
+.notes { display: flex; flex-direction: column; gap: 10px; }
+.notes-bar { display: flex; gap: 8px; align-items: center; }
+.notes-bar .search-wrap { flex: 1 1 auto; min-width: 0; }
+.notes-list { display: flex; flex-direction: column; gap: 8px; }
+.note-card { display: flex; flex-direction: column; gap: 4px; width: 100%; text-align: left; padding: 12px 14px; border: 1px solid var(--outline-variant); border-left: 4px solid var(--primary); border-radius: 10px; background: var(--sc-low); color: var(--on-surface); font: inherit; cursor: pointer; }
+.note-card.saving { opacity: 0.6; }
+.nc-title { font-weight: 600; font-size: 1rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nc-text { font-size: 0.85rem; color: var(--on-variant); white-space: pre-line; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.nc-date { font-size: 0.72rem; color: var(--outline); }
+.note-ed { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; gap: 10px; margin: 0; padding: max(12px, env(safe-area-inset-top)) 16px max(12px, env(safe-area-inset-bottom)); background: var(--surface); }
+.note-ed[hidden] { display: none; }
+@media (min-width: 792px) { .note-ed { left: 50%; transform: translateX(-50%); width: 760px; } }
+.ne-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ne-back { display: inline-flex; align-items: center; gap: 2px; min-height: 40px; padding: 0 8px 0 0; border: 0; background: none; color: var(--primary); font: inherit; font-weight: 600; cursor: pointer; }
+.ne-date { font-size: 0.8rem; color: var(--on-variant); }
+.ne-title { font: inherit; font-size: 1.2rem; font-weight: 600; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--outline-variant); background: var(--sc-low); color: var(--on-surface); }
+.note-ed .mic-wrap { display: flex; }
+.note-ed .mic-wrap.ta { flex: 1 1 auto; min-height: 0; }
+.note-ed .mic-wrap > input, .note-ed .mic-wrap > textarea { flex: 1 1 auto; width: 100%; }
+.ne-text { flex: 1 1 auto; min-height: 0; resize: none; font: inherit; font-size: 1rem; line-height: 1.45; padding: 12px; border-radius: 10px; border: 1px solid var(--outline-variant); background: var(--sc-low); color: var(--on-surface); }
+.ne-acts { display: flex; gap: 8px; justify-content: space-between; }
+.ne-acts .btn { min-width: 120px; }
+.notes-bar #noteAdd { flex: 0 0 auto; width: 44px; height: 42px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 10px; background: var(--primary); color: var(--on-primary); --icon-fill: rgba(255, 255, 255, 0.28); cursor: pointer; }
+.btn.ne-del { background: var(--f-late); color: var(--on-primary); border-color: transparent; }
 </style></head><body>
 <!-- icon set «Двухтон»: see ICONS.md -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><symbol id="ic-more" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path fill="none" stroke="currentColor" stroke-width="3" d="M12 5.5v.01M12 12v.01M12 18.5v.01"/></symbol><symbol id="ic-key" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle style="fill:var(--icon-fill)" stroke="none" cx="8" cy="15" r="4.5"/><circle fill="none" stroke="currentColor" cx="8" cy="15" r="4.5"/><path fill="none" stroke="currentColor" d="M11.2 11.8 20 3M16.5 6.5l2.5 2.5M14 9l2 2"/></symbol><symbol id="ic-plus" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path fill="none" stroke="currentColor" d="M12 5v14M5 12h14"/></symbol><symbol id="ic-refresh" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path fill="none" stroke="currentColor" d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path fill="none" stroke="currentColor" d="M19.5 4.5v4h-4"/></symbol><symbol id="ic-table" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path style="fill:var(--icon-fill)" stroke="none" d="M3 7a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v3H3z"/><rect fill="none" stroke="currentColor" x="3" y="4" width="18" height="16" rx="3"/><path fill="none" stroke="currentColor" d="M3 10h18M9 10v10M15 10v10"/></symbol><symbol id="ic-auto" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle style="fill:var(--icon-fill)" stroke="none" cx="12" cy="12" r="8"/><path fill="currentColor" stroke="none" d="M12 4a8 8 0 0 1 0 16z"/><circle fill="none" stroke="currentColor" cx="12" cy="12" r="8"/></symbol><symbol id="ic-moon" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path style="fill:var(--icon-fill)" stroke="none" d="M20 14.2A8 8 0 1 1 9.8 4a6.4 6.4 0 0 0 10.2 10.2z"/><path fill="none" stroke="currentColor" d="M20 14.2A8 8 0 1 1 9.8 4a6.4 6.4 0 0 0 10.2 10.2z"/></symbol><symbol id="ic-sun" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle style="fill:var(--icon-fill)" stroke="none" cx="12" cy="12" r="4.5"/><circle fill="none" stroke="currentColor" cx="12" cy="12" r="4.5"/><path fill="none" stroke="currentColor" d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol><symbol id="ic-search" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle style="fill:var(--icon-fill)" stroke="none" cx="10.5" cy="10.5" r="6.5"/><circle fill="none" stroke="currentColor" cx="10.5" cy="10.5" r="6.5"/><path fill="none" stroke="currentColor" d="M15.5 15.5 20 20"/></symbol><symbol id="ic-sort" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path fill="none" stroke="currentColor" d="M4 7h16M4 12h11M4 17h6"/></symbol><symbol id="ic-week" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path style="fill:var(--icon-fill)" stroke="none" d="M3 8a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v2H3z"/><rect fill="none" stroke="currentColor" x="3" y="5" width="18" height="16" rx="3"/><path fill="none" stroke="currentColor" d="M3 10h18M8 3v4M16 3v4M9 15.5l2 2 4-4"/></symbol><symbol id="ic-group" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><rect style="fill:var(--icon-fill)" stroke="none" x="3" y="4" width="18" height="7" rx="2"/><rect fill="none" stroke="currentColor" x="3" y="4" width="18" height="7" rx="2"/><rect fill="none" stroke="currentColor" x="3" y="13" width="18" height="7" rx="2"/></symbol><symbol id="ic-copy" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><rect style="fill:var(--icon-fill)" stroke="none" x="8" y="8" width="12" height="12" rx="3"/><rect fill="none" stroke="currentColor" x="8" y="8" width="12" height="12" rx="3"/><path fill="none" stroke="currentColor" d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol><symbol id="ic-mic" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><rect style="fill:var(--icon-fill)" stroke="none" x="9" y="3" width="6" height="11" rx="3"/><rect fill="none" stroke="currentColor" x="9" y="3" width="6" height="11" rx="3"/><path fill="none" stroke="currentColor" d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></symbol><symbol id="ic-archive" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><rect style="fill:var(--icon-fill)" stroke="none" x="3" y="4" width="18" height="5" rx="2"/><rect fill="none" stroke="currentColor" x="3" y="4" width="18" height="5" rx="2"/><path fill="none" stroke="currentColor" d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9M10 13h4"/></symbol><symbol id="ic-folder" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path style="fill:var(--icon-fill)" stroke="none" d="M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2h7.5A2.5 2.5 0 0 1 21 9.5v7a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 16.5z"/><path fill="none" stroke="currentColor" d="M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2h7.5A2.5 2.5 0 0 1 21 9.5v7a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 16.5z"/></symbol><symbol id="ic-clock" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle style="fill:var(--icon-fill)" stroke="none" cx="12" cy="12" r="8.5"/><circle fill="none" stroke="currentColor" cx="12" cy="12" r="8.5"/><path fill="none" stroke="currentColor" d="M12 7.5V12l3 2"/></symbol><symbol id="ic-chev-l" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path fill="none" stroke="currentColor" d="M14.5 6 8.5 12l6 6"/></symbol><symbol id="ic-chev-r" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path fill="none" stroke="currentColor" d="M9.5 6l6 6-6 6"/></symbol><symbol id="ic-report" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path style="fill:var(--icon-fill)" stroke="none" d="M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path fill="none" stroke="currentColor" d="M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path fill="none" stroke="currentColor" d="M14 3v5h5M9 13h6M9 17h4"/></symbol></defs></svg>
@@ -803,6 +833,11 @@ header.appbar .sub { flex: 0 0 auto; }
       <span class="src" title="Google Таблица «Планировщик задач»" data-noi18n>Планировщик задач</span>
     </div>
   </header>
+
+  <nav class="tabs" id="tabs" role="tablist" aria-label="Раздел">
+    <button type="button" role="tab" id="tabTasks" data-tab="tasks" aria-selected="true">Задачи</button>
+    <button type="button" role="tab" id="tabNotes" data-tab="notes" aria-selected="false">Заметки <span class="tab-n" id="notesN" data-noi18n></span></button>
+  </nav>
 
   <div id="notice" hidden></div>
 
@@ -897,7 +932,29 @@ header.appbar .sub { flex: 0 0 auto; }
 
   <div class="list" id="list" aria-live="polite"><div class="empty">Загружаю таблицу…</div></div>
 
+  <section class="notes" id="notesView" aria-label="Заметки" hidden>
+    <div class="notes-bar">
+      <div class="search-wrap"><span class="search-ic" aria-hidden="true"><svg class="ic" aria-hidden="true" focusable="false"><use href="#ic-search"/></svg></span><input type="search" class="search" id="noteQ" placeholder="Поиск по заметкам" aria-label="Поиск по заметкам" autocomplete="off"></div>
+      <button class="hbtn add-h" id="noteAdd" type="button" aria-label="Новая заметка" title="Новая заметка"><svg class="ic" aria-hidden="true" focusable="false"><use href="#ic-plus"/></svg></button>
+    </div>
+    <div class="notes-list" id="notesList"></div>
+  </section>
+
 </div>
+
+<form class="note-ed" id="noteEd" role="dialog" aria-modal="true" aria-label="Заметка" hidden novalidate>
+  <div class="ne-top">
+    <button type="button" class="ne-back" id="neBack" aria-label="Назад к заметкам"><svg class="ic" aria-hidden="true" focusable="false"><use href="#ic-chev-l"/></svg><span>Заметки</span></button>
+    <span class="ne-date" id="neDate" data-noi18n></span>
+  </div>
+  <input type="text" id="neTitle" class="ne-title" placeholder="Заголовок" autocomplete="off" autocapitalize="sentences" maxlength="200">
+  <textarea id="neText" class="ne-text" placeholder="Текст заметки" autocapitalize="sentences"></textarea>
+  <p class="err-text" id="neErr" hidden></p>
+  <div class="ne-acts">
+    <button type="button" class="btn ne-del" id="neDel">Удалить</button>
+    <button type="submit" class="btn primary" id="neSave">Сохранить</button>
+  </div>
+</form>
 
 <div class="toast" id="toast" role="status" hidden><span id="toastText"></span><button type="button" id="toastBtn">Отменить</button></div>
 
@@ -2317,7 +2374,7 @@ header.appbar .sub { flex: 0 0 auto; }
       let en = false; try { en = localStorage.getItem("planner.lang") === "en"; } catch (e) {}
       rec.lang = en ? "en-US" : "ru-RU"; rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1;
       rec.__btn = b; micRec = rec;
-      const base = f.value.trim(), err = $("fErr");
+      const base = f.value.trim(), err = (f.closest("form") && f.closest("form").querySelector(".err-text")) || $("fErr");
       err.hidden = true;
       b.classList.add("on"); b.setAttribute("aria-label", "Остановить запись"); b.title = "Остановить запись";
       rec.onresult = (e) => {
@@ -2403,6 +2460,151 @@ header.appbar .sub { flex: 0 0 auto; }
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("addForm").hidden) closeForm(); });
   $("addForm").addEventListener("submit", addTask);
   setupMic("fTitle"); setupMic("fNote");
+
+  // ---------- notes: own sheet «Заметки» (Заголовок, Текст, Изменено, ID), a tab next to «Задачи» ----------
+  const NOTES = "Заметки", NTAB = "'Заметки'", NHEAD = ["Заголовок", "Текст", "Изменено", "ID"];
+  const notes = { list: null, loading: false, open: null, q: "" };
+  const stampNow = () => { const d = new Date(); return isoToRu(ruToIso(d)) + " " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); };
+  let tab = "tasks";
+  try { if (localStorage.getItem("planner.tab") === "notes") tab = "notes"; } catch (e) {}
+  function setTab(t) {
+    tab = t;
+    try { localStorage.setItem("planner.tab", t); } catch (e) {}
+    document.body.classList.toggle("notes-mode", t === "notes");
+    $("tabTasks").setAttribute("aria-selected", String(t === "tasks"));
+    $("tabNotes").setAttribute("aria-selected", String(t === "notes"));
+    $("notesView").hidden = t !== "notes";
+    const h1 = document.querySelector("header.appbar h1"); if (h1) h1.textContent = t === "notes" ? "Заметки" : "Задачи";
+    if (t === "notes" && !notes.list && !notes.loading) loadNotes(); else renderNotes();
+  }
+  $("tabTasks").addEventListener("click", () => setTab("tasks"));
+  $("tabNotes").addEventListener("click", () => setTab("notes"));
+
+  async function readNotes() {
+    const p = payloadOf(await call(SHEETS, "get_values", { spreadsheetId: FILE_ID, range: NTAB + "!A1:D" }));
+    const rows = (p && p.values) || [];
+    const head = (rows[0] || []).map(cellStr), ix = (c) => head.indexOf(c);
+    const list = rows.slice(1).map((r, i) => ({ row: i + 2, title: cellStr(r[ix("Заголовок")]), text: String(r[ix("Текст")] == null ? "" : r[ix("Текст")]), at: cellStr(r[ix("Изменено")]), id: cellStr(r[ix("ID")]) }))
+      .filter((n) => n.title || n.text);
+    return { rows, head, list };
+  }
+  async function loadNotes() {
+    if (!mcp) { renderNotes(); return; }
+    notes.loading = true; renderNotes();
+    try { notes.list = (await readNotes()).list; }
+    catch (err) { notice("warn", "Не удалось загрузить заметки. Попробуйте ещё раз.", { label: "Повторить", run: loadNotes }); }
+    finally { notes.loading = false; renderNotes(); }
+  }
+  function renderNotes() {
+    const n = notes.list ? notes.list.length : 0;
+    $("notesN").textContent = notes.list ? String(n) : "";
+    if (tab !== "notes") return;
+    const box = $("notesList"); box.textContent = "";
+    if (!notes.list) { const e = document.createElement("div"); e.className = "empty"; e.textContent = notes.loading ? "Загружаю заметки…" : "Заметки недоступны без связи с таблицей."; box.append(e); return; }
+    const q = norm(notes.q.trim());
+    const shown = notes.list.filter((x) => !q || norm(x.title + " " + x.text).includes(q))
+      .sort((a, b) => (b.id || "").localeCompare(a.id || "")); // newest first
+    if (!shown.length) { const e = document.createElement("div"); e.className = "empty"; e.textContent = q ? "Ничего не найдено." : "Заметок пока нет. Нажмите «+», чтобы написать первую."; box.append(e); return; }
+    for (const x of shown) {
+      const c = document.createElement("button"); c.type = "button"; c.className = "note-card" + (x.saving ? " saving" : "");
+      const h = document.createElement("span"); h.className = "nc-title"; h.textContent = x.title || x.text.split("\n")[0] || "Без заголовка";
+      const b = document.createElement("span"); b.className = "nc-text"; b.textContent = x.title ? x.text : x.text.split("\n").slice(1).join("\n");
+      const d = document.createElement("span"); d.className = "nc-date"; d.setAttribute("data-noi18n", ""); d.textContent = x.saving ? "сохраняю…" : x.at;
+      c.append(h); if (b.textContent.trim()) c.append(b); c.append(d);
+      c.addEventListener("click", () => openNote(x));
+      box.append(c);
+    }
+  }
+  $("noteQ").addEventListener("input", (e) => { notes.q = e.target.value; renderNotes(); });
+  $("noteAdd").addEventListener("click", () => openNote(null));
+
+  function openNote(x) {
+    if (!mcp || state.offline) { notice("warn", "Нет связи с таблицей: заметки сейчас нельзя изменить."); return; }
+    if (x && x.saving) return;
+    notes.open = x;
+    $("neTitle").value = x ? x.title : ""; $("neText").value = x ? x.text : "";
+    $("neDate").textContent = x && x.at ? x.at : "";
+    $("neDel").hidden = !x; $("neErr").hidden = true;
+    $("noteEd").hidden = false; document.body.classList.add("modal");
+    setTimeout(() => { try { (x ? $("neText") : $("neTitle")).focus({ preventScroll: true }); } catch (e) {} }, 60);
+  }
+  function closeNote() { stopMic(); $("noteEd").hidden = true; document.body.classList.remove("modal"); notes.open = null; }
+  $("neBack").addEventListener("click", closeNote);
+  $("noteEd").addEventListener("keydown", (e) => { if (e.key === "Escape") closeNote(); });
+
+  // the sheet is made on the first note: header row, then rows below it
+  async function ensureNotesSheet() {
+    const r = await readNotes();
+    if (r.rows.length && r.head.includes("ID")) return r;
+    await call(SHEETS, "update_spreadsheet", { spreadsheetId: FILE_ID, requests: [{ addSheet: { properties: { title: NOTES } } }] });
+    await call(SHEETS, "update_values", { spreadsheetId: FILE_ID, range: NTAB + "!A1", values: [NHEAD] });
+    return { rows: [NHEAD], head: NHEAD.slice(), list: [] };
+  }
+  async function locateNote(id) {
+    const r = await ensureNotesSheet();
+    const k = r.rows.findIndex((row, i) => i > 0 && cellStr(row[r.head.indexOf("ID")]) === id);
+    if (k < 0) throw { code: "row_moved" };
+    return { row: k + 1, r };
+  }
+  const noteLine = (x) => [x.title, x.text, x.at, x.id];
+
+  $("noteEd").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const title = capFirst($("neTitle").value.trim()), text = $("neText").value.replace(/\s+$/, "");
+    if (!title && !text.trim()) { $("neErr").textContent = "Заметка пустая: напишите заголовок или текст."; $("neErr").hidden = false; return; }
+    const x = notes.open;
+    closeNote();
+    if (x) { if (x.title === title && x.text === text) return; saveNote(x, { title, text }); }
+    else addNote({ title, text });
+  });
+  async function addNote(fields) {
+    const x = Object.assign({ id: "n" + Date.now(), at: stampNow(), saving: true }, fields);
+    notes.list = (notes.list || []).concat(x); state.writes++; renderNotes();
+    try {
+      await ensureNotesSheet();
+      await call(SHEETS, "append_values", { spreadsheetId: FILE_ID, range: NTAB + "!A1", values: [noteLine(x)] });
+      x.saving = false; toast("Заметка сохранена");
+    } catch (err) {
+      notes.list = notes.list.filter((n) => n !== x);
+      actionError(err || {}, false, () => addNote(fields));
+    } finally { state.writes--; renderNotes(); }
+  }
+  async function saveNote(x, fields) {
+    const orig = { title: x.title, text: x.text, at: x.at };
+    Object.assign(x, fields, { at: stampNow(), saving: true }); state.writes++; renderNotes();
+    try {
+      const { row } = await locateNote(x.id);
+      await call(SHEETS, "update_values", { spreadsheetId: FILE_ID, range: NTAB + "!A" + row + ":D" + row, values: [noteLine(x)] });
+      x.saving = false; toast("Заметка сохранена");
+    } catch (err) {
+      Object.assign(x, orig); x.saving = false;
+      actionError(err || {}, false, () => saveNote(x, fields));
+    } finally { state.writes--; renderNotes(); }
+  }
+  let notesGid = null;
+  $("neDel").addEventListener("click", () => { const x = notes.open; closeNote(); if (x) deleteNote(x); });
+  async function deleteNote(x) {
+    x.saving = true; state.writes++; renderNotes();
+    try {
+      const { row } = await locateNote(x.id);
+      if (notesGid === null) {
+        const p = payloadOf(await call(SHEETS, "get_spreadsheet", { spreadsheetId: FILE_ID, fields: ["sheets.properties.sheetId", "sheets.properties.title"] }));
+        const s0 = ((p && (p.sheets || (p.content && p.content.sheets))) || []).find((s1) => s1.properties && s1.properties.title === NOTES);
+        notesGid = s0 ? s0.properties.sheetId : null;
+      }
+      if (notesGid === null) throw { code: "parse_error" };
+      await call(SHEETS, "update_spreadsheet", { spreadsheetId: FILE_ID, requests: [{ deleteDimension: { range: { sheetId: notesGid, dimension: "ROWS", startIndex: row - 1, endIndex: row } } }] });
+      notes.list = notes.list.filter((n) => n !== x);
+      toast("Заметка удалена", async () => {
+        x.saving = false; notes.list = notes.list.concat(x); renderNotes();
+        try { await call(SHEETS, "append_values", { spreadsheetId: FILE_ID, range: NTAB + "!A1", values: [noteLine(x)] }); toast("Заметка возвращена"); }
+        catch (e) { notes.list = notes.list.filter((n) => n !== x); actionError(e || {}); renderNotes(); }
+      });
+    } catch (err) {
+      actionError(err || {}, false, () => deleteNote(x));
+    } finally { x.saving = false; state.writes--; renderNotes(); }
+  }
+  setupMic("neTitle"); setupMic("neText");
   $("fProjSel").addEventListener("change", (e) => {
     const isNew = e.target.value === NEW_PROJ;
     $("fProj").hidden = !isNew;
@@ -2443,7 +2645,7 @@ header.appbar .sub { flex: 0 0 auto; }
   render();
   state.loading = true; if (!state.tasks) renderList();
   (window.claude && window.claude.use ? window.claude.use("mcp") : Promise.resolve(null))
-    .then((m) => { state.loading = false; mcp = m; if (!mcp) { noMcp(); render(); } else load(); })
+    .then((m) => { state.loading = false; mcp = m; if (!mcp) { noMcp(); render(); } else { load(); loadNotes(); } setTab(tab); })
     .catch(() => { state.loading = false; noMcp(); render(); });
 }
 </script>
