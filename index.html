@@ -845,6 +845,11 @@ body.notes-mode .controls, body.notes-mode #viz, body.notes-mode #list { display
 .ne-add-btn { flex: 0 0 auto; width: 44px; height: 42px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 10px; background: var(--primary); color: var(--on-primary); --icon-fill: rgba(255, 255, 255, 0.28); cursor: pointer; }
 .ne-hint { margin: 0; font-size: 0.75rem; color: var(--outline); }
 .ne-hint[hidden] { display: none; }
+.ne-ask { position: absolute; left: 12px; right: 12px; bottom: max(72px, calc(60px + env(safe-area-inset-bottom))); z-index: 2; padding: 14px; border-radius: 14px; background: var(--sc-high); color: var(--on-surface); box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 6px; }
+.ne-ask[hidden] { display: none; }
+.ne-ask p { margin: 0; font-weight: 600; }
+.ne-ask .ne-ask-item { font-weight: 400; color: var(--on-variant); overflow-wrap: anywhere; }
+.ne-ask-acts { display: flex; gap: 8px; justify-content: flex-end; margin-top: 6px; }
 .note-ed:not([hidden]) ~ .toast { z-index: 60; }
 .note-ed:not([hidden]) ~ .toast:not(.anchored) { bottom: calc(72px + env(safe-area-inset-bottom, 0px)); }
 .note-ed.list-mode .mic-wrap.ta { display: none; }
@@ -1010,6 +1015,11 @@ header.appbar .hd2 { margin-top: 1px; }
   <div class="ne-add" id="neAddRow" hidden>
     <input type="text" id="neItem" placeholder="Новый пункт" aria-label="Новый пункт" autocomplete="off" autocapitalize="sentences" enterkeyhint="enter" maxlength="300">
     <button type="button" class="ne-add-btn" id="neItemAdd" aria-label="Добавить пункт" title="Добавить пункт"><svg class="ic" aria-hidden="true" focusable="false"><use href="#ic-plus"/></svg></button>
+  </div>
+  <div class="ne-ask" id="neAsk" role="alertdialog" aria-labelledby="neAskT" hidden>
+    <p id="neAskT">Сделать задачей на сегодня?</p>
+    <p class="ne-ask-item" id="neAskItem" data-noi18n></p>
+    <div class="ne-ask-acts"><button type="button" class="btn" id="neAskNo">Отмена</button><button type="button" class="btn primary" id="neAskYes">Создать задачу</button></div>
   </div>
   <p class="ne-hint" id="neHint" hidden>Удерживайте пункт, чтобы сделать из него задачу на сегодня.</p>
   <textarea id="neText" class="ne-text" placeholder="Текст заметки" autocapitalize="sentences"></textarea>
@@ -2421,7 +2431,7 @@ header.appbar .hd2 { margin-top: 1px; }
   // ---------- voice input (Web Speech API; Chrome on Android and desktop) ----------
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   let micRec = null;
-  function stopMic() { if (micRec) { try { micRec.abort(); } catch (e) {} micRec = null; } }
+  function stopMic() { if (micRec) { const m = micRec; micRec = null; try { m.abort(); } catch (e) {} if (m.__btn) { m.__btn.classList.remove("on"); m.__btn.setAttribute("aria-label", "Голосовой ввод"); m.__btn.title = "Голосовой ввод"; } } }
   function setupMic(id) {
     const f = $(id), wrap = document.createElement("div");
     wrap.className = "mic-wrap" + (f.tagName === "TEXTAREA" ? " ta" : "");
@@ -2431,36 +2441,52 @@ header.appbar .hd2 { margin-top: 1px; }
     const b = document.createElement("button");
     b.type = "button"; b.innerHTML = ICON("mic"); b.className = "mic-btn"; b.setAttribute("aria-label", "Голосовой ввод"); b.title = "Голосовой ввод";
     wrap.append(b);
+    // one tap turns the mic on, it keeps listening through pauses (the phone ends each recognition after a short silence,
+    // so a new one starts at once), the second tap turns it off
     b.addEventListener("click", () => {
-      if (micRec && micRec.__btn === b) { micRec.stop(); return; }
+      if (micRec && micRec.__btn === b) { stopMic(); return; }
       stopMic();
-      const rec = new SR();
-      let en = false; try { en = localStorage.getItem("planner.lang") === "en"; } catch (e) {}
-      rec.lang = en ? "en-US" : "ru-RU"; rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1;
-      rec.__btn = b; micRec = rec;
-      const base = f.value.trim(), err = (f.closest("form") && f.closest("form").querySelector(".err-text")) || $("fErr");
+      const err = (f.closest("form") && f.closest("form").querySelector(".err-text")) || $("fErr");
       err.hidden = true;
-      b.classList.add("on"); b.setAttribute("aria-label", "Остановить запись"); b.title = "Остановить запись";
-      rec.onresult = (e) => {
-        let txt = "";
-        for (let i = 0; i < e.results.length; i++) txt += e.results[i][0].transcript;
-        txt = txt.trim();
-        if (txt && (!base || /[.!?…]$/.test(base))) txt = txt.charAt(0).toLocaleUpperCase() + txt.slice(1);
-        f.value = (base ? base + " " : "") + txt;
+      const sess = { __btn: b, on: true, rec: null, abort() { this.on = false; if (this.rec) try { this.rec.abort(); } catch (e) {} } };
+      micRec = sess;
+      const setOn = (on) => { b.classList.toggle("on", on); b.setAttribute("aria-label", on ? "Остановить запись" : "Голосовой ввод"); b.title = b.getAttribute("aria-label"); };
+      const finish = () => { sess.on = false; if (micRec === sess) micRec = null; setOn(false); };
+      let fails = 0;
+      const startOne = () => {
+        if (!sess.on) return;
+        const rec = new SR(); sess.rec = rec;
+        let en = false; try { en = localStorage.getItem("planner.lang") === "en"; } catch (e) {}
+        rec.lang = en ? "en-US" : "ru-RU"; rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1;
+        const base = f.value.replace(/\s+$/, "");
+        let heard = false;
+        rec.onresult = (e) => {
+          let txt = "";
+          for (let i = 0; i < e.results.length; i++) txt += e.results[i][0].transcript;
+          txt = txt.trim(); if (!txt) return;
+          heard = true; fails = 0;
+          if (!base.trim() || /[.!?…\n]$/.test(base)) txt = txt.charAt(0).toLocaleUpperCase() + txt.slice(1);
+          f.value = (base ? base + (/\n$/.test(base) ? "" : " ") : "") + txt;
+          f.dispatchEvent(new Event("input", { bubbles: true }));
+        };
+        rec.onerror = (e) => {
+          if (e.error === "aborted" || e.error === "no-speech") return; // silence: just listen again
+          if (e.error === "not-allowed" || e.error === "service-not-allowed" || e.error === "network" || e.error === "audio-capture") {
+            err.textContent = e.error === "network" ? "Для голосового ввода нужен интернет." : "Нет доступа к микрофону. Разрешите микрофон для приложения в настройках телефона.";
+            err.hidden = false; sess.on = false;
+          }
+        };
+        rec.onend = () => {
+          if (heard && f.__onPhrase) f.__onPhrase(); // the list field: every phrase becomes its own item
+          if (!sess.on) { finish(); return; }
+          fails = heard ? 0 : fails + 1;
+          if (fails > 40) { finish(); return; } // about a few minutes of silence: switch off by itself
+          setTimeout(startOne, 150);
+        };
+        try { rec.start(); } catch (e) { finish(); }
       };
-      rec.onerror = (e) => {
-        if (e.error === "aborted") return;
-        err.textContent = e.error === "not-allowed" || e.error === "service-not-allowed"
-          ? "Нет доступа к микрофону. Разрешите микрофон для приложения в настройках телефона."
-          : e.error === "no-speech" ? "Речь не распознана. Нажмите микрофон и говорите сразу."
-          : e.error === "network" ? "Для голосового ввода нужен интернет." : "Голосовой ввод не сработал. Попробуйте ещё раз.";
-        err.hidden = false;
-      };
-      rec.onend = () => {
-        if (micRec === rec) micRec = null;
-        b.classList.remove("on"); b.setAttribute("aria-label", "Голосовой ввод"); b.title = "Голосовой ввод";
-      };
-      try { rec.start(); } catch (e) { rec.onend(); }
+      setOn(true);
+      startOne();
     });
   }
 
@@ -2607,10 +2633,10 @@ header.appbar .hd2 { margin-top: 1px; }
     $("noteEd").hidden = false; document.body.classList.add("modal");
     if (!x) setTimeout(() => { try { $("neTitle").focus({ preventScroll: true }); } catch (e) {} }, 60);
   }
-  function closeNote() { stopMic(); $("noteEd").hidden = true; document.body.classList.remove("modal"); notes.open = null; }
+  function closeNote() { stopMic(); $("neAsk").hidden = true; $("noteEd").hidden = true; document.body.classList.remove("modal"); notes.open = null; }
   // «Назад» keeps what was changed, the same as «Сохранить»: ticks in a shopping list must not be lost
   $("neBack").addEventListener("click", () => commitNote(true));
-  $("noteEd").addEventListener("keydown", (e) => { if (e.key === "Escape") commitNote(true); });
+  $("noteEd").addEventListener("keydown", (e) => { if (e.key !== "Escape") return; if (!$("neAsk").hidden) { $("neAsk").hidden = true; return; } commitNote(true); });
 
   // the sheet is made on the first note: header row, then rows below it
   async function ensureNotesSheet() {
@@ -2673,9 +2699,9 @@ header.appbar .hd2 { margin-top: 1px; }
       // a long press (or a right click on the computer) makes the item a task for today
       let timer = 0, long = false;
       const clear = () => { clearTimeout(timer); r.classList.remove("press"); };
-      r.addEventListener("pointerdown", (e) => { if (e.button) return; long = false; r.classList.add("press"); timer = setTimeout(() => { long = true; r.classList.remove("press"); itemToTask(m[2]); }, 550); });
+      r.addEventListener("pointerdown", (e) => { if (e.button) return; long = false; r.classList.add("press"); timer = setTimeout(() => { long = true; r.classList.remove("press"); askTask(m[2]); }, 550); });
       r.addEventListener("pointerup", clear); r.addEventListener("pointerleave", clear); r.addEventListener("pointercancel", clear);
-      r.addEventListener("contextmenu", (e) => { e.preventDefault(); if (!long) { clear(); long = true; itemToTask(m[2]); } });
+      r.addEventListener("contextmenu", (e) => { e.preventDefault(); if (!long) { clear(); long = true; askTask(m[2]); } });
       r.addEventListener("click", () => { if (long) { long = false; return; } toggle(); });
       r.addEventListener("keydown", (e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); toggle(); } });
       box.append(r);
@@ -2692,14 +2718,24 @@ header.appbar .hd2 { margin-top: 1px; }
     try { $("neItem").focus({ preventScroll: true }); } catch (e) {}
   }
   $("neItemAdd").addEventListener("click", addItems);
+  $("neItem").__onPhrase = addItems;
   $("neItem").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); addItems(); } });
   $("neClear").addEventListener("click", () => {
     const before = $("neText").value;
     setLines(edLines().filter((l) => { const m = l.match(ITEM); return !(m && m[1] !== " "); }));
     toast("Отмеченные убраны", () => { $("neText").value = before; renderItems(); });
   });
-  function itemToTask(title) {
+  // the long press asks first; the task is made only after «Создать задачу»
+  let askTitle = "";
+  function askTask(title) {
     if (navigator.vibrate) try { navigator.vibrate(30); } catch (e) {}
+    askTitle = title; $("neAskItem").textContent = capFirst(String(title).trim()); $("neAsk").hidden = false;
+    try { $("neAskYes").focus({ preventScroll: true }); } catch (e) {}
+  }
+  const closeAsk = () => { $("neAsk").hidden = true; askTitle = ""; };
+  $("neAskNo").addEventListener("click", closeAsk);
+  $("neAskYes").addEventListener("click", () => { const t = askTitle; closeAsk(); itemToTask(t); });
+  function itemToTask(title) {
     const sh = state.sheetHead;
     title = capFirst(String(title).trim());
     if (!title) return;
