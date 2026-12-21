@@ -1443,7 +1443,8 @@ header.appbar .sub { flex: 0 0 auto; }
   }
 
   // ---------- chart ----------
-  const KINDS = [["late", "Просрочено"], ["today", "Сегодня"], ["active", "В плане"], ["done", "Готово"], ["failed", "Не выполнено"]];
+  // order of the colour bar and its legend, as the user asked: late, not done, done, today, planned
+  const KINDS = [["late", "Просрочено"], ["failed", "Не выполнено"], ["done", "Готово"], ["today", "Сегодня"], ["active", "В плане"]];
   const WD = ["вс", "пн", "вт", "ср", "чт", "пт", "сб"];
   function dayDate(n) { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + n); return d; }
   const fmtDay = (d) => WD[d.getDay()] + ", " + d.toLocaleDateString("ru-RU", { day: "2-digit", month: "2-digit" });
