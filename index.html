@@ -2176,7 +2176,10 @@ header.appbar .sub { flex: 0 0 auto; }
     const KEYS = ["Срок", "Статус", DONE_COL];
     const orig = {}; KEYS.forEach((k) => { orig[k] = t[k]; });
     const match = { "Задача": t["Задача"], "Проект": t["Проект"], "Срок": t["Срок"] };
-    const set = { "Срок": isoToRu(ruToIso(dayDate(1))) };
+    // overdue, today or no date: tomorrow; already tomorrow or later: one more day after its own date
+    const due = parseDate(t["Срок"]), tmr = dayDate(1);
+    const to = due && due >= tmr ? new Date(due.getFullYear(), due.getMonth(), due.getDate() + 1) : tmr;
+    const set = { "Срок": isoToRu(ruToIso(to)) };
     if (closed(t)) { set["Статус"] = OPEN; if (t[DONE_COL] || (state.sheetHead && state.sheetHead.head.includes(DONE_COL))) set[DONE_COL] = ""; }
     Object.assign(t, set); t.saving = true; state.writes++; classify(t); render();
     try {
@@ -2190,7 +2193,7 @@ header.appbar .sub { flex: 0 0 auto; }
         row = loc.row;
       }
       t.row = row; t.saving = false; state.updatedAt = new Date(); saveCache();
-      toast("Перенесено на завтра", async () => {
+      toast(to.getTime() === tmr.getTime() ? "Перенесено на завтра" : "Перенесено на " + set["Срок"].slice(0, 5), async () => {
         const back = {}; KEYS.forEach((k) => { if (k in set) back[k] = orig[k] || ""; });
         const m2 = { "Задача": t["Задача"], "Проект": t["Проект"], "Срок": t["Срок"] };
         Object.assign(t, back); t.saving = true; state.writes++; classify(t); render();
