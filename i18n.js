@@ -127,6 +127,7 @@
     [/^Копировать задачу на завтра: ([\s\S]*)$/, function (m) { return "Copy task to tomorrow: " + m[1]; }],
     [/^Перенести задачу на завтра: ([\s\S]*)$/, function (m) { return "Move task to tomorrow: " + m[1]; }],
     [/^Удалить задачу: ([\s\S]*)$/, function (m) { return "Delete task: " + m[1]; }],
+    [/^Перенесено на (\d\d\.\d\d)$/, function (m) { return "Moved to " + m[1]; }],
     [/^Дублировать задачу: ([\s\S]*)$/, function (m) { return "Duplicate task: " + m[1]; }],
     [/^(Сделано|Не выполнено|Снять отметку «Сделано»|Снять отметку «Не выполнено»): ([\s\S]*)$/, function (m) { return D[m[1]] + ": " + m[2]; }],
     [/^По запросу «([\s\S]*)» ничего не найдено\.$/, function (m) { return "Nothing found for «" + m[1] + "»."; }],
