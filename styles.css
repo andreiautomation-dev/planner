@@ -526,8 +526,8 @@ header.appbar .bar-t { display: contents; }
 header.appbar h1 { min-width: 0; }
 header.appbar .sub .upd { white-space: nowrap; }
 .det-acts { display: flex; flex-wrap: nowrap; gap: 4px; align-items: stretch; }
-.det-acts .dbtn { flex: 1 1 auto; min-width: min-content; min-height: 32px; padding: 2px 8px; font-size: 0.75rem; line-height: 1.15; text-align: center; white-space: nowrap; display: flex; align-items: center; justify-content: center; border-radius: 6px; }
-/* the longest labels («Не выполнено», «Дублировать») stay inside their buttons at every phone width */
+.det-acts .dbtn { flex: 1 1 auto; min-width: min-content; min-height: 32px; padding: 2px 8px; font-size: 0.75rem; line-height: 1.15; text-align: center; white-space: normal; display: flex; align-items: center; justify-content: center; border-radius: 6px; }
+/* the labels stay inside their buttons at every phone width; with a wide font «Не выполнено» and «На завтра» take two lines */
 @media (max-width: 410px) {
   .det-acts .dbtn { padding: 2px 3px; }
 }

@@ -27,9 +27,11 @@ test("17: в шрифте PDF есть технические знаки", async
   expect(fs.readFileSync(await (await got).path()).subarray(0, 5).toString()).toBe("%PDF-");
 });
 
-for (const width of [320, 340, 353, 360, 375, 379, 393, 412])
-  test("20: надписи внутри кнопок, " + width + " px", async ({ page, app, sheet }) => {
+// the phone's own font may be wider than the one here, so the buttons are checked with a wide one too
+for (const font of ["", "DejaVu Sans"]) for (const width of [320, 340, 353, 360, 375, 379, 393, 412])
+  test("20: надписи внутри кнопок, " + width + " px" + (font && ", широкий шрифт"), async ({ page, app, sheet }) => {
     await page.setViewportSize({ width, height: 760 });
+    if (font) await page.addInitScript((f) => addEventListener("DOMContentLoaded", () => document.documentElement.style.setProperty("--font-body", `"${f}"`)), font);
     sheet.sheets["Задачи"].push(row("Шкаф", "a"));
     await app.open(); await app.openTask("Шкаф");
     const out = await page.evaluate(() => [...document.querySelectorAll(".task.open .dbtn")].filter((b) => { const r = document.createRange(); r.selectNodeContents(b); const t = r.getBoundingClientRect(), c = b.getBoundingClientRect(), k = b.closest(".task").getBoundingClientRect(); return t.left < c.left + 2 || t.right > c.right - 2 || c.right > k.right; }).map((b) => b.textContent));
