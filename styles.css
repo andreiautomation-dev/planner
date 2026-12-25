@@ -276,13 +276,14 @@ mark { background: var(--primary-container); color: var(--on-primary-container);
 .plot { height: 84px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; border-radius: 10px; background: transparent; transition: background-color .2s; }
 .col.mon { position: relative; }
 .col.mon::before { content: ""; position: absolute; left: -2px; top: 0; bottom: 0; width: 1px; background: var(--outline-variant); }
-.cols.narrow { gap: 1px; }
+.cols.narrow { gap: 1px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; position: relative; }
+.cols.narrow::-webkit-scrollbar { display: none; }
 .cols.narrow .xl { font-size: 0.54rem; letter-spacing: -0.03em; overflow: visible; }
 .cols.narrow .xl b { font-family: var(--font-body); font-size: 0.64rem; font-weight: 600; letter-spacing: -0.04em; }
 .cols.narrow #col-earlier .xl, .cols.narrow #col-later .xl { font-size: 0; }
 .cols.narrow #col-earlier .xl b, .cols.narrow #col-later .xl b { font-size: 0.7rem; }
 .cols.narrow .val { font-size: 0.58rem; }
-.cols.narrow .bar { width: min(10px, 80%); }
+.cols.narrow .bar { width: 14px; }
 .cols.narrow .col.is-today .xl b { width: 100%; max-width: 20px; }
 .col.we .plot { background: color-mix(in srgb, var(--on-surface) 3.5%, transparent); }
 .col.we .xl, .col.we .xl b { color: var(--error); }
@@ -525,13 +526,21 @@ header.appbar .bar-t { display: contents; }
 header.appbar h1 { min-width: 0; }
 header.appbar .sub .upd { white-space: nowrap; }
 .det-acts { display: flex; flex-wrap: nowrap; gap: 4px; align-items: stretch; }
-.det-acts .dbtn { flex: 1 1 auto; min-width: min-content; min-height: 32px; padding: 2px 8px; font-size: 0.75rem; line-height: 1.15; text-align: center; white-space: nowrap; display: flex; align-items: center; justify-content: center; border-radius: 6px; }
-@media (max-width: 360px) {
-  .det-acts .dbtn { padding: 2px 5px; font-size: 0.7rem; }
+.det-acts .dbtn { flex: 1 1 auto; min-width: min-content; min-height: 32px; padding: 2px 8px; font-size: 0.75rem; line-height: 1.15; text-align: center; white-space: normal; display: flex; align-items: center; justify-content: center; border-radius: 6px; }
+/* the labels stay inside their buttons at every phone width; with a wide font «Не выполнено» and «На завтра» take two lines */
+@media (max-width: 410px) {
+  .det-acts .dbtn { padding: 2px 3px; }
 }
-@media (max-width: 330px) {
+@media (max-width: 378px) {
+  .det-acts .dbtn { font-size: 0.7rem; }
+}
+@media (max-width: 352px) {
   .det-acts { gap: 3px; }
-  .det-acts .dbtn { padding: 2px 2px; font-size: 0.66rem; }
+  .det-acts .dbtn { font-size: 0.66rem; }
+}
+@media (max-width: 335px) {
+  .task .det-acts.grid { gap: 3px; }
+  .det-acts .dbtn { font-size: 0.63rem; padding: 2px; letter-spacing: -0.02em; }
 }
 /* not in the sheet yet: a mark and its own buttons, seen without opening the task */
 .unsv { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; font-size: 0.75rem; font-weight: 600; color: var(--f-late); }
@@ -558,7 +567,7 @@ header.appbar { display: block; background: var(--sc-low); border-bottom: 1px so
 body::before { background: var(--sc-low); }
 .hd1 { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
 header.appbar h1 { order: 0; flex: 0 0 auto; font-size: 1.6rem; font-weight: 700; letter-spacing: -0.01em; text-transform: none; color: var(--on-surface); line-height: 1.15; }
-.hd1 .src { flex: 1 1 auto; min-width: 0; font-size: 0.95rem; color: var(--outline); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hd1 .src { flex: 1 1 auto; min-width: 0; font-size: 0.95rem; color: var(--on-variant); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 header.appbar .clock { order: 0; align-self: center; flex: 0 0 auto; padding: 4px 10px; border-radius: 8px; background: var(--sc); font-family: var(--font-mono); font-size: 0.85rem; color: var(--on-surface); }
 .clock .wd { color: var(--primary); }
 .hd2 { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; }
@@ -583,12 +592,12 @@ header.appbar .sub .mono { font-family: var(--font-body); font-size: inherit; }
 #stack .seg { min-width: 4px; border-radius: 999px; }
 header.appbar .clock { margin-left: auto; }
 header.appbar .sub { order: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 0 0 auto; }
-.hd2 .src { flex: 1 1 auto; min-width: 0; text-align: right; font-size: 0.7rem; line-height: 1.2; color: var(--outline); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hd2 .src { flex: 1 1 auto; min-width: 0; text-align: right; font-size: 0.7rem; line-height: 1.2; color: var(--on-variant); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 360px) {
   .hd2 .src { font-size: 0.64rem; }
 }
 .det-acts.grid { display: grid; grid-auto-flow: row; gap: 4px; }
-.det-acts.grid .dbtn { min-width: 0; }
+.det-acts.grid .dbtn { min-width: min-content; }
 .det-acts.grid .dup-t { grid-row: 1; grid-column: -2 / -1; }
 .det-acts.grid .dbtn:not(.dup-t) { grid-row: 2; }
 @media (max-width: 600px) {

@@ -239,7 +239,8 @@ function renderItems() {
 function addItems() {
   stopMic(); // the dictated text is final once «+» is pressed
   const v = $("neItem").value.trim(); if (!v) return;
-  const items = v.split(/\s*[,;]\s*/).map((s1) => capFirst(s1.trim())).filter(Boolean);
+  // a comma between two digits belongs to the number: «Кабель 3x2,5 мм» stays one item
+  const items = v.replace(/(\d),(?=\d)/g, "$1\u0001").split(/\s*[,;]\s*/).map((s1) => capFirst(s1.replace(/\u0001/g, ",").trim())).filter(Boolean);
   setLines(edLines().filter((l, i, a) => l.trim() || i < a.length - 1).concat(items.map((s1) => "[ ] " + s1)));
   $("neItem").value = "";
   const box = $("neList"); box.scrollTop = box.scrollHeight;

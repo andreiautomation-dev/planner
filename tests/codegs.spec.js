@@ -120,6 +120,13 @@ test.describe("Code.gs: напоминания", () => {
     expect(t.body).toBe("• Старая\n• Сегодняшняя");
   });
 
+  test("27: телефон с английским приложением получает английский текст", () => {
+    const g = gas({ rows: ROWS });
+    g.post("push_on", { endpoint: EP, secret: SECRET, test: true, lang: "en" });
+    expect(g.post("push_text", { secret: SECRET }, "").payload.title).toBe("Reminders are on");
+    expect(g.post("push_text", { secret: SECRET }, "").payload.title).toBe("Today: 1 · Overdue: 1");
+  });
+
   test("утренняя рассылка: только когда есть задачи, отписавшиеся телефоны удаляются", () => {
     const g = gas({ rows: ROWS, code: (u) => (u.endsWith("gone") ? 410 : 201) });
     g.post("push_on", { endpoint: EP, secret: SECRET });

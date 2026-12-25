@@ -28,7 +28,7 @@ test.describe("напоминания", () => {
     expect(await page.evaluate(() => window.__subKey.length)).toBe(65);
     // the service worker finds the script address and the same secret, but not the key
     const cfg = await page.evaluate(async () => (await (await caches.open("planner-push")).match("./push-config")).json());
-    expect(cfg).toEqual({ url: expect.stringMatching(/^https:\/\/script\.google\.com\//), secret: sheet.push.secret });
+    expect(cfg).toEqual({ url: expect.stringMatching(/^https:\/\/script\.google\.com\//), secret: sheet.push.secret, lang: "ru" });
     await page.click("#moreBtn");
     await expect(page.locator("#pushTxt")).toHaveText("8:00");
 

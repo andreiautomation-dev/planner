@@ -94,7 +94,7 @@
     "Google не ответил, пробую ещё раз…": "Google did not answer, retrying…",
     "Задачи скопированы в «Архив», но таблицу за это время меняли, поэтому строки на листе «Задачи» я не удалил. Удалите их вручную или повторите позже.": "Tasks were copied to «Архив», but the sheet changed meanwhile, so their rows on «Задачи» were not deleted. Delete them by hand or try again later.",
     // connection screen (phone app)
-    "Подключение к таблице": "Connect to the sheet", "Код подключения": "Connection code", "Подключить": "Connect", "Проверяю…": "Checking…",
+    "Подключение к таблице": "Connect to the sheet", "Код подключения": "Connection code", "Подключить": "Connect", "Проверяю…": "Checking…", "https://script.google.com/macros/s/…/exec  ключ": "https://script.google.com/macros/s/…/exec  key",
     "Настройки подключения": "Connection settings",
     "Вставьте код подключения: адрес веб-приложения скрипта (оканчивается на /exec), пробел и ключ из журнала функции setup. Это нужно сделать один раз на этом телефоне.":
       "Paste the connection code: the script's web app address (ends with /exec), a space and the key from the log of the setup function. You only do this once on this phone.",
@@ -217,7 +217,7 @@
     } else if (n.nodeType === 1) {
       if (n.tagName === "SCRIPT" || n.tagName === "STYLE") return;
       var sk = skipped(n);
-      if (!sk || n.matches(".title, .copy-btn, .check")) ATTRS.forEach(function (a) { if (n.hasAttribute(a)) { var o = n.getAttribute(a), v = tr(o); if (v !== o) n.setAttribute(a, v); } });
+      if (!sk || n.matches(".title, .copy-btn, .check, .nc-cnt, .src")) ATTRS.forEach(function (a) { if (n.hasAttribute(a)) { var o = n.getAttribute(a), v = tr(o); if (v !== o) n.setAttribute(a, v); } });
       if (sk) return;
       for (var c = n.firstChild; c; c = c.nextSibling) doNode(c);
     }

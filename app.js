@@ -19,7 +19,7 @@ function dropLayer(name) {
 }
 window.addEventListener("popstate", () => { if (skipPop) { skipPop--; return; } const l = layers.pop(); if (l) l.close(); });
 const TAB = "'Задачи'";
-const COLS = ["Задача", "Проект", "Срок", "Приоритет", "Статус", "Заметка", "Выполнено", "Часы"];
+const COLS = ["Задача", "Проект", "Срок", "Приоритет", "Статус", "Заметка", "Выполнено", "Часы", "Закрыто"];
 // every task has its own number in the column «ID», so two equal tasks (e.g. after «Дублировать») are never mixed up
 const ID_COL = "ID";
 const newId = () => "t" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -27,10 +27,18 @@ const HOURS_COL = "Часы";
 const hoursOf = (t) => { const v = parseFloat(String(t[HOURS_COL] || "").replace(",", ".")); return isFinite(v) && v > 0 ? v : 0; };
 const fmtH = (h) => (Math.round(h * 100) / 100).toLocaleString("ru-RU") + " ч";
 const DONE_COL = "Выполнено"; // completion date, written by this page when a task is ticked
+const FAILED_COL = "Закрыто"; // when «Не выполнено» was set: the archive counts its 30 days from here
 const PRIO = { "Высокий": 0, "Средний": 1, "Низкий": 2 };
 const BASE_STATUSES = ["В работе", "Ждёт", "Готово", "Не выполнено"];
 const OPEN = "В работе"; // status of a new task; the old «Новая» is read as «В работе»
 const DONE = "Готово", FAIL = "Не выполнено";
+// dates that go with a change of status: the date of the new closing status is set, the date of the old one is cleared
+const statusDates = (from, to) => {
+  const d = {};
+  if (to === DONE || from === DONE) d[DONE_COL] = to === DONE ? todayRu() : "";
+  if (to === FAIL || from === FAIL) d[FAILED_COL] = to === FAIL ? todayRu() : "";
+  return d;
+};
 const closed = (t) => t.kind === "done" || t.kind === "failed";
 
 const state = { tasks: null, filter: "active", project: "", day: "", q: "", sort: "due", dir: 1, group: false, view: "list", weekOff: 0, updatedAt: null, loading: false, writes: 0 };
@@ -45,7 +53,7 @@ try {
   if (s.view === "week") state.view = "week";
   state.group = s.group === undefined ? true : !!s.group;
 } catch (e) {}
-const saveView = () => { try { localStorage.setItem("planner.view", JSON.stringify({ filter: state.filter, sort: state.sort, dir: state.dir, group: state.group, view: state.view })); } catch (e) {} };
+const saveView = () => { try { localStorage.setItem("planner.view", JSON.stringify({ filter: state.day ? state.dayFrom : state.filter, sort: state.sort, dir: state.dir, group: state.group, view: state.view })); } catch (e) {} };
 
 // ---------- parsing ----------
 function b64ToText(b64) {
@@ -178,6 +186,11 @@ const FILTERS = [
   ["all", "Все", () => true],
 ];
 const norm = (s) => s.toLocaleLowerCase("ru").replace(/ё/g, "е");
+// a day picked on the chart shows all its tasks; when the pick is taken off, the filter used before comes back
+function pickDay(key) {
+  if (key) { if (!state.day) state.dayFrom = state.filter; state.day = key; state.filter = "all"; }
+  else if (state.day) { state.day = ""; state.filter = state.dayFrom || state.filter; }
+}
 const matchQ = (t) => !state.q || ["Задача", "Проект", "Заметка", "Статус"].some((c) => norm(t[c]).includes(norm(state.q)));
 const scoped = () => (state.tasks || []).filter((t) => (!state.project || t["Проект"] === state.project) && matchQ(t));
 
@@ -289,7 +302,7 @@ function renderFilters() {
     c.type = "button"; c.className = "chip dayf"; c.id = "f-day";
     c.textContent = "Срок: " + bucketTitle(state.day) + "  ✕";
     c.setAttribute("aria-label", "Сбросить фильтр по сроку");
-    c.addEventListener("click", () => { state.day = ""; render(); });
+    c.addEventListener("click", () => { pickDay(""); render(); });
     dr.append(c);
   }
   const sel = $("project"), list = projects();
@@ -665,7 +678,9 @@ function renderViz() {
   const groups = {}; order.forEach((k) => { groups[k] = []; });
   tasks.forEach((t) => { const b = bucketOf(t); if (b && groups[b]) groups[b].push(t); });
   const max = Math.max(1, ...order.map((k) => groups[k].length));
-  cols.textContent = ""; cols.style.gridTemplateColumns = "repeat(" + order.length + ", minmax(0, 1fr))";
+  // on a phone the columns are wide enough for a finger and the strip scrolls sideways, starting two days before today
+  const at = cols.scrollLeft;
+  cols.textContent = ""; cols.style.gridTemplateColumns = "repeat(" + order.length + ", minmax(" + (narrow ? "26px" : "0") + ", 1fr))";
   for (const key of order) {
     const list = groups[key];
     const n = key.startsWith("d") ? +key.slice(1) : null;
@@ -705,13 +720,20 @@ function renderViz() {
     c.addEventListener("pointerleave", hideTip); c.addEventListener("blur", hideTip);
     c.addEventListener("click", () => {
       hideTip();
-      state.day = state.day === key ? "" : key;
-      if (state.day) state.filter = "all";
+      pickDay(state.day === key ? "" : key);
       render();
       if (state.day) $("filters").scrollIntoView({ block: "start" });
     });
     cols.append(c);
   }
+  if (chartPlaced) cols.scrollLeft = at; else placeChart();
+}
+// the first time the strip is on screen it shows two days ago at its left edge; later it stays where the finger left it
+let chartPlaced = false;
+function placeChart() {
+  const cols = $("cols"), c = $("col-d-2");
+  if (chartPlaced || !c || !cols.clientWidth) return;
+  cols.scrollLeft = c.offsetLeft; chartPlaced = true;
 }
 // Percentage stats: each shows the share, the counts behind it, and a thin meter
 function renderStats(tasks, counts) {
@@ -940,7 +962,7 @@ async function writeTask(t0, set, opt) {
   if (t.saving) return;
   const orig = {}; COLS.concat(ID_COL).forEach((c) => { orig[c] = t[c]; });
   const was = opt.was || {};
-  if (!opt.was) Object.keys(set).forEach((k) => { if (k !== DONE_COL) was[k] = orig[k] || ""; });
+  if (!opt.was) Object.keys(set).forEach((k) => { if (k !== DONE_COL && k !== FAILED_COL) was[k] = orig[k] || ""; });
   const name = orig["Задача"] || "Без названия", key = "t:" + (orig[ID_COL] || name);
   dropAsk(key);
   Object.assign(t, set); t.saving = true; beginWrite(); classify(t); render();
@@ -956,7 +978,7 @@ async function writeTask(t0, set, opt) {
       const theirs = err.fields.map((f) => f + ": " + (cellStr(err.cur[f]) || "—")).join("; ");
       const mine = err.fields.map((f) => f + ": " + (set[f] || "—")).join("; ");
       const rest = {}; Object.keys(set).forEach((k) => { if (!err.fields.includes(k)) rest[k] = set[k]; });
-      if (err.fields.includes("Статус")) delete rest[DONE_COL];
+      if (err.fields.includes("Статус")) { delete rest[DONE_COL]; delete rest[FAILED_COL]; }
       const restWas = {}; Object.keys(was).forEach((k) => { if (k in rest) restWas[k] = was[k]; });
       ask(key, "warn", "Задачу «" + name + "» уже изменили на другом устройстве. Сейчас в таблице: " + theirs + ". У вас: " + mine + ".", [
         { label: "Оставить моё", run: () => writeTask(t, set, Object.assign({}, opt, { was: {} })) },
@@ -971,12 +993,11 @@ async function writeTask(t0, set, opt) {
 
 function setStatus(t, value, opts) {
   if (t.saving || value === t["Статус"]) { render(); return; }
-  const prev = t["Статус"], prevDone = t[DONE_COL];
-  const set = { "Статус": value };
-  // «Отменить» brings back the old completion date, not today's
-  if (value === DONE || prev === DONE) set[DONE_COL] = opts && opts.done !== undefined ? opts.done : value === DONE ? todayRu() : "";
+  const prev = t["Статус"], dates = { [DONE_COL]: t[DONE_COL] || "", [FAILED_COL]: t[FAILED_COL] || "" };
+  // «Отменить» brings back the old dates, not today's
+  const set = Object.assign({ "Статус": value }, opts && opts.dates || statusDates(prev, value));
   const msg = value === DONE ? "Отмечено «Сделано»" : value === FAIL ? "Отмечено «Не выполнено»" : "Статус: " + value;
-  return writeTask(t, set, { msg, undo: opts && opts.quiet ? null : () => setStatus(live(t), prev, { quiet: true, done: prevDone }) });
+  return writeTask(t, set, { msg, undo: opts && opts.quiet ? null : () => setStatus(live(t), prev, { quiet: true, dates }) });
 }
 function isoToRu(v) { const m = v.match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? m[3] + "." + m[2] + "." + m[1] : ""; }
 function ruToIso(d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
@@ -1000,7 +1021,7 @@ function addTask(e) {
   if (!fields["Задача"]) { err.textContent = "Введите название задачи."; err.hidden = false; $("fTitle").focus(); return; }
   if (!mcp || state.offline || !state.tasks) { err.textContent = mcp ? "Нет связи с таблицей: сохранить сейчас нельзя." : "Здесь страница не может писать в Google Таблицу."; err.hidden = false; return; }
   if (editing) return saveEdit(fields);
-  if (fields["Статус"] === DONE) fields[DONE_COL] = todayRu();
+  Object.assign(fields, statusDates("", fields["Статус"]));
   fields[ID_COL] = newId();
   // the form closes at once and the task shows in the list as «сохраняю…» until the sheet confirms
   $("addForm").reset(); $("fStatus").value = OPEN; $("fPrio").value = "Средний"; $("fProj").hidden = true;
@@ -1099,7 +1120,7 @@ function ageDays(doneAt, due) {
   return Math.round((today - d) / dayMs);
 }
 const isOld = (status, doneAt, due) => (status === DONE || status === FAIL) && (ageDays(doneAt, due) ?? -1) >= ARCHIVE_DAYS;
-const oldTasks = () => (state.tasks || []).filter((t) => isOld(t["Статус"], t[DONE_COL], t["Срок"]));
+const oldTasks = () => (state.tasks || []).filter((t) => isOld(t["Статус"], t["Статус"] === FAIL ? t[FAILED_COL] : t[DONE_COL], t["Срок"]));
 
 function renderArchive() {
   const box = $("arch"), n = oldTasks().length;
@@ -1231,7 +1252,7 @@ function saveEdit(fields) {
   for (const k of Object.keys(fields)) if (fields[k] !== editForm[k]) { set[k] = fields[k]; was[k] = editWas[k]; }
   closeForm();
   if (!Object.keys(set).length) return;
-  if ("Статус" in set && (set["Статус"] === DONE || editWas["Статус"] === DONE)) set[DONE_COL] = set["Статус"] === DONE ? todayRu() : "";
+  if ("Статус" in set) Object.assign(set, statusDates(editWas["Статус"], set["Статус"]));
   return writeTask(t, set, { was, msg: "Изменения сохранены" });
 }
 
@@ -1274,7 +1295,7 @@ function moveTomorrow(t) {
   const due = parseDate(t["Срок"]), tmr = dayDate(1);
   const to = due && due >= tmr ? new Date(due.getFullYear(), due.getMonth(), due.getDate() + 1) : tmr;
   const set = { "Срок": isoToRu(ruToIso(to)) };
-  if (closed(t)) { set["Статус"] = OPEN; set[DONE_COL] = ""; }
+  if (closed(t)) Object.assign(set, { "Статус": OPEN }, statusDates(t["Статус"], OPEN));
   const back = {}; Object.keys(set).forEach((k) => { back[k] = t[k] || ""; });
   return writeTask(t, set, {
     msg: to.getTime() === tmr.getTime() ? "Перенесено на завтра" : "Перенесено на " + set["Срок"].slice(0, 5),
@@ -1433,6 +1454,7 @@ $("addBtn").addEventListener("click", () => openForm());
 // summary: one line until tapped; the choice is remembered on this device
 const vizOpen = (on) => {
   $("viz").classList.toggle("open", on); $("vizToggle").setAttribute("aria-expanded", String(on));
+  if (on) placeChart();
   try { localStorage.setItem("planner.vizOpen", on ? "1" : "0"); } catch (e) {}
 };
 try { if (localStorage.getItem("planner.vizOpen") === "1") vizOpen(true); } catch (e) {}
@@ -1458,6 +1480,18 @@ const pushOk = () => "serviceWorker" in navigator && "PushManager" in window && 
 const pushOn = () => { try { return localStorage.getItem(PUSH_KEY) === "1" && Notification.permission === "granted"; } catch (e) { return false; } };
 const renderPush = () => { $("pushItem").hidden = !pushOk(); $("pushTxt").textContent = pushOk() && pushOn() ? "8:00" : "выкл."; };
 const b64bytes = (s) => { const b = atob(s.replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(b, (c) => c.charCodeAt(0)); };
+const pushConfig = (secret) => new Response(JSON.stringify({ url: window.claude.scriptUrl(), secret, lang: RLANG }), { headers: { "Content-Type": "application/json" } });
+// the app language was switched after the reminders were turned on: the script and the service worker learn the new one
+const PUSH_LANG = "planner.push.lang";
+async function pushLanguage() {
+  if (!pushOk() || !pushOn() || (localStorage.getItem(PUSH_LANG) || "ru") === RLANG) return;
+  const c = await caches.open(PUSH_CACHE), r = await c.match("./push-config"), sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription();
+  if (!r || !sub) return;
+  const { secret } = await r.json();
+  await call(SHEETS, "push_on", { endpoint: sub.endpoint, secret, lang: RLANG });
+  await c.put("./push-config", pushConfig(secret));
+  localStorage.setItem(PUSH_LANG, RLANG);
+}
 async function pushEnable() {
   if (await Notification.requestPermission() !== "granted") { toast("Уведомления запрещены. Разрешите их для приложения в настройках Chrome."); return; }
   let key;
@@ -1469,13 +1503,13 @@ async function pushEnable() {
   if (sub && !same) { await sub.unsubscribe().catch(() => {}); sub = null; }
   if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64bytes(key) });
   const secret = Array.from(crypto.getRandomValues(new Uint8Array(20)), (b) => b.toString(16).padStart(2, "0")).join("");
-  await (await caches.open(PUSH_CACHE)).put("./push-config", new Response(JSON.stringify({ url: window.claude.scriptUrl(), secret }), { headers: { "Content-Type": "application/json" } }));
-  const on = payloadOf(await call(SHEETS, "push_on", { endpoint: sub.endpoint, secret, test: true }));
+  await (await caches.open(PUSH_CACHE)).put("./push-config", pushConfig(secret));
+  const on = payloadOf(await call(SHEETS, "push_on", { endpoint: sub.endpoint, secret, test: true, lang: RLANG }));
   if (on && on.sent && (on.sent < 200 || on.sent > 299)) { // the push service refused the test message: the morning one would not come either
     await pushDisable(true);
     toast("Напоминания не включены: служба уведомлений отклонила пробное сообщение (код " + on.sent + ")."); return;
   }
-  localStorage.setItem(PUSH_KEY, "1");
+  localStorage.setItem(PUSH_KEY, "1"); localStorage.setItem(PUSH_LANG, RLANG);
   toast("Напоминания включены: каждое утро около 8:00. Сейчас придёт пробное.");
 }
 async function pushDisable(quiet) {
@@ -1555,7 +1589,7 @@ if (window.ResizeObserver) {
 let dayNow = todayRu();
 function checkDay() {
   if (todayRu() === dayNow) return;
-  dayNow = todayRu(); state.day = ""; // a day picked on the chart was counted from yesterday
+  dayNow = todayRu(); pickDay(""); // a day picked on the chart was counted from yesterday
   (state.tasks || []).forEach(classify); render();
 }
 setInterval(checkDay, 30000);
@@ -1572,6 +1606,6 @@ document.addEventListener("DOMContentLoaded", () => {
   render();
   state.loading = true; if (!state.tasks) renderList();
   (window.claude && window.claude.use ? window.claude.use("mcp") : Promise.resolve(null))
-    .then((m) => { state.loading = false; mcp = m; if (!mcp) { noMcp(); render(); } else { load(); loadNotes(); loadVersion(); } setTab(tab); })
+    .then((m) => { state.loading = false; mcp = m; if (!mcp) { noMcp(); render(); } else { load(); loadNotes(); loadVersion(); pushLanguage().catch(() => {}); } setTab(tab); })
     .catch(() => { state.loading = false; noMcp(); render(); });
 });

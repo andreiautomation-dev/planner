@@ -10,7 +10,8 @@
   let fontsB64 = null;
 
   async function b64(url) {
-    const buf = await (await fetch(url)).arrayBuffer();
+    const res = await fetch(url); if (!res.ok) throw new Error(url);
+    const buf = await res.arrayBuffer();
     let s = ""; const u = new Uint8Array(buf);
     for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000));
     return btoa(s);
@@ -65,6 +66,12 @@
     const doc = new jsPDF({ unit: "mm", format: "a4", compress: true });
     await fonts(doc);
     doc.setProperties({ title: m.fileName, subject: m.t.title, creator: "Планировщик задач" });
+    // a character that the font does not have (an emoji, for example) prints as «□» instead of vanishing
+    const has = doc.getFont("Roboto", "normal").metadata.cmap.unicode.codeMap;
+    const seen = (s) => Array.from(String(s || "").replace(/[\uFE0E\uFE0F\u200D]/g, "")).map((ch) => (ch === "\n" || ch === "\t" || has[ch.codePointAt(0)] ? ch : "□")).join("");
+    m.tasks.forEach((t) => { t.title = seen(t.title); t.note = seen(t.note); t.proj = seen(t.proj); });
+    if (m.projects) m.projects.rows = m.projects.rows.map((r) => [seen(r[0])].concat(r.slice(1)));
+    m.selLine = seen(m.selLine);
     const W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight(), X = 14, CW = W - 2 * X;
     let y = 18;
     const text = (s, x, yy, size, bold, color, opt) => { doc.setFont("Roboto", bold ? "bold" : "normal"); doc.setFontSize(size); doc.setTextColor.apply(doc, color || C.ink); doc.text(s, x, yy, opt || {}); };
