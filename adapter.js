@@ -8,18 +8,22 @@
 
   function configured() { return !!(conn && conn.url && conn.token); }
 
-  async function post(tool, input) {
+  var WAIT = 30000; // ms: a hung connection must not leave a task «сохраняю…» for ever
+  // checking: the call comes from the setup window, so a wrong address is worth telling at once
+  async function post(tool, input, checking) {
     if (!configured()) { showSetup(); throw { code: "not_configured" }; }
-    var res;
+    var res, text, j, stop = new AbortController(), timer = setTimeout(function () { stop.abort(); }, WAIT);
     try {
-      res = await fetch(conn.url, { method: "POST", redirect: "follow", body: JSON.stringify({ token: conn.token, tool: tool, input: input || {} }) });
+      res = await fetch(conn.url, { method: "POST", redirect: "follow", signal: stop.signal, body: JSON.stringify({ token: conn.token, tool: tool, input: input || {} }) });
+      text = await res.text();
     } catch (e) {
       throw { code: "network", retryable: true };
-    }
+    } finally { clearTimeout(timer); }
     if (!res.ok) throw { code: "network", retryable: res.status >= 500 };
-    var j;
-    try { j = await res.json(); } catch (e) {
-      // HTML instead of JSON: the script is not published for «Все» (Anyone) or the address is wrong
+    try { j = JSON.parse(text); } catch (e) {
+      // A page instead of data. With a connection that worked before it is a passing Google error: the saved list stays.
+      // In the setup window it means that the script is not published for «Все» (Anyone) or the address is wrong.
+      if (!checking) throw { code: "network", retryable: true };
       showSetup("Скрипт ответил не так, как ожидалось. Проверьте адрес и что при развёртывании выбран доступ «Все».");
       throw { code: "not_configured" };
     }
@@ -105,7 +109,7 @@
       go.disabled = true; go.textContent = "Проверяю…"; msg.hidden = true;
       var prev = conn; conn = { url: url, token: token };
       try {
-        var r = await post("ping", {});
+        var r = await post("ping", {}, true);
         try { localStorage.setItem(KEY, JSON.stringify(conn)); } catch (e2) {}
         msg.textContent = "Готово: подключено к таблице «" + ((r.payload && r.payload.title) || "") + "»."; msg.className = "msg ok"; msg.hidden = false;
         setTimeout(function () { location.reload(); }, 700);

@@ -492,7 +492,15 @@ function reportModel() {
     offlineLine: state.offline && state.cachedAt ? (RLANG === "en" ? "Offline copy from " : "Копия без связи от ") + state.cachedAt.toLocaleString(RLANG === "en" ? "en-GB" : "ru-RU") : "",
   };
 }
-const loadScript = (src) => new Promise((ok, fail) => { if (document.querySelector('script[src="' + src + '"]')) return ok(); const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => fail(new Error(src)); document.head.append(s); });
+const scripts = new Map(); // a file that failed to load is asked for again next time
+const loadScript = (src) => {
+  if (!scripts.has(src)) scripts.set(src, new Promise((ok, fail) => {
+    const s = document.createElement("script"); s.src = src; s.onload = ok;
+    s.onerror = () => { s.remove(); scripts.delete(src); fail(new Error(src)); };
+    document.head.append(s);
+  }));
+  return scripts.get(src);
+};
 let pdfBusy = false;
 async function makePdf() {
   if (!state.tasks) { toast(RLANG === "en" ? "The tasks are not loaded yet." : "Задачи ещё не загружены."); return; }
@@ -1462,16 +1470,20 @@ async function pushEnable() {
   if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64bytes(key) });
   const secret = Array.from(crypto.getRandomValues(new Uint8Array(20)), (b) => b.toString(16).padStart(2, "0")).join("");
   await (await caches.open(PUSH_CACHE)).put("./push-config", new Response(JSON.stringify({ url: window.claude.scriptUrl(), secret }), { headers: { "Content-Type": "application/json" } }));
-  await call(SHEETS, "push_on", { endpoint: sub.endpoint, secret, test: true });
+  const on = payloadOf(await call(SHEETS, "push_on", { endpoint: sub.endpoint, secret, test: true }));
+  if (on && on.sent && (on.sent < 200 || on.sent > 299)) { // the push service refused the test message: the morning one would not come either
+    await pushDisable(true);
+    toast("Напоминания не включены: служба уведомлений отклонила пробное сообщение (код " + on.sent + ")."); return;
+  }
   localStorage.setItem(PUSH_KEY, "1");
   toast("Напоминания включены: каждое утро около 8:00. Сейчас придёт пробное.");
 }
-async function pushDisable() {
+async function pushDisable(quiet) {
   const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription();
   if (sub) { await call(SHEETS, "push_off", { endpoint: sub.endpoint }).catch(() => {}); await sub.unsubscribe().catch(() => {}); }
   await caches.delete(PUSH_CACHE).catch(() => {});
   localStorage.removeItem(PUSH_KEY);
-  toast("Напоминания выключены");
+  if (!quiet) toast("Напоминания выключены");
 }
 $("pushItem").addEventListener("click", async () => {
   try { await (pushOn() ? pushDisable() : pushEnable()); }
@@ -1538,6 +1550,16 @@ if (window.ResizeObserver) {
   const vizRO = new ResizeObserver(() => { const n = $("viz").clientWidth < 560; if (wasNarrow !== null && n !== wasNarrow && state.tasks) render(); wasNarrow = n; });
   vizRO.observe($("viz"));
 }
+
+// after midnight «Сегодня», «Просрочено» and the date in the header move on by themselves
+let dayNow = todayRu();
+function checkDay() {
+  if (todayRu() === dayNow) return;
+  dayNow = todayRu(); state.day = ""; // a day picked on the chart was counted from yesterday
+  (state.tasks || []).forEach(classify); render();
+}
+setInterval(checkDay, 30000);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkDay(); });
 
 let lastAuto = Date.now();
 document.addEventListener("visibilitychange", () => {
