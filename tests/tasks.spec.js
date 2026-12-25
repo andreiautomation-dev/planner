@@ -18,7 +18,7 @@ test.describe("задачи", () => {
     expect(t["Статус"]).toBe("В работе");
     expect(t.ID).toMatch(/^t/);
     await page.reload();
-    expect(sheet.calls.filter((c) => c === "update_values").length).toBe(1); // IDs are written once
+    expect(sheet.calls.filter((c) => c === "fill_ids").length).toBe(1); // IDs are written once
   });
 
   test("«Сделано» ставит статус и дату, «Отменить» возвращает", async ({ page, app, sheet }) => {

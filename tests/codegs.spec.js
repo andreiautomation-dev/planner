@@ -149,7 +149,7 @@ test.describe("Code.gs: напоминания", () => {
 test.describe("Code.gs: скорость", () => {
   test("чтение без очереди, запись в очереди; ping отдаёт версию", () => {
     const g = gas({ rows: ROWS.map((r) => r.slice()) });
-    expect(g.post("ping", {}).payload.version).toBeGreaterThanOrEqual(4);
+    expect(g.post("ping", {}).payload.version).toBeGreaterThanOrEqual(5);
     g.post("get_values", { range: "'Задачи'!A1:Z" });
     expect(g.locks).toHaveLength(0);
     g.post("save_row", { sheet: "Задачи", match: { ID: "t1" }, set: { "Статус": "Готово" } });
@@ -161,7 +161,7 @@ test.describe("Code.gs: скорость", () => {
     rows[2][5] = 42; // F3 shows a formula result
     const g = gas({ rows, formulas: { "3,6": "=1+41" } });
     const r = g.post("save_row", { sheet: "Задачи", match: { ID: "t2" }, set: { "Статус": "Готово", "Выполнено": "21.12.2026" } }).payload;
-    expect(r).toEqual({ row: 3 });
+    expect(r).toMatchObject({ row: 3, cur: { "Статус": "Готово", "Выполнено": "21.12.2026", ID: "t2" } });
     expect(g.writes).toEqual([["setValues", 3, 5, 1, 3]]);
     expect(g.rows[2].slice(4, 7)).toEqual(["Готово", "=1+41", "21.12.2026"]);
     expect(g.rows[2][0]).toBe("Старая");

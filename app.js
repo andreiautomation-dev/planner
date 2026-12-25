@@ -128,8 +128,8 @@ function toTasks(rows) {
 
 function parseDate(s) {
   if (!s) return null;
-  let m = s.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/);
-  if (m) return new Date(+m[3], +m[2] - 1, +m[1]);
+  let m = s.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4}|\d{2})$/);
+  if (m) return new Date(+m[3] + (m[3].length === 2 ? 2000 : 0), +m[2] - 1, +m[1]);
   m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
   if (m) return new Date(+m[1], +m[2] - 1, +m[3]);
   m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
@@ -338,9 +338,9 @@ let openTask = null;
 function taskRow(t) {
   const row = document.createElement("article");
   const isOpen = t === openTask;
-  row.className = "task " + t.kind + (t.saving ? " saving" : "") + (isOpen ? " open" : "");
+  row.className = "task " + t.kind + (t.saving ? " saving" : "") + (t.unsaved ? " unsaved" : "") + (isOpen ? " open" : "");
   const name = t["Задача"] || "без названия";
-  const canWrite = !!mcp && !state.offline;
+  const canWrite = !!mcp && !state.offline && !t.unsaved;
   const toggleOpen = () => {
     if (openTask === t) { openTask = null; row.classList.remove("open"); }
     else {
@@ -417,6 +417,13 @@ function taskRow(t) {
   info.textContent = bits.join(" · ");
   row.append(title, due);
   if (bits.length) row.append(info);
+  if (t.unsaved) {
+    const u = document.createElement("div"); u.className = "unsv";
+    const m = document.createElement("span"); m.textContent = "не записано"; u.append(m);
+    const btn = (txt, fn) => { const b = document.createElement("button"); b.type = "button"; b.className = "dbtn"; b.textContent = txt; b.addEventListener("click", fn); u.append(b); };
+    btn("Повторить", () => retryNew(t)); btn("Удалить", () => forgetNew(t));
+    row.append(u);
+  }
   row.append(det);
   return row;
 }
@@ -801,11 +808,15 @@ function renderForm() {
   const opt = (v, t) => { const o = document.createElement("option"); o.value = v; o.textContent = t; ps.append(o); };
   opt("", "Без проекта");
   projects().forEach((p) => opt(p, p));
+  // the list was re-read while the form is open: its own project and status stay available
+  const open = !$("addForm").hidden;
+  if (open && keep && keep !== NEW_PROJ && !projects().includes(keep)) opt(keep, keep);
   opt(NEW_PROJ, "+ Новый проект…");
   ps.value = [...ps.options].some((o) => o.value === keep) ? keep : (state.project || "");
   $("fProj").hidden = ps.value !== NEW_PROJ;
   const fs = $("fStatus"), cur = fs.value || OPEN; fs.textContent = "";
-  statuses().forEach((s) => { const o = document.createElement("option"); o.value = s; o.textContent = s; fs.append(o); });
+  const sts = statuses(); if (open && !sts.includes(cur)) sts.push(cur);
+  sts.forEach((s) => { const o = document.createElement("option"); o.value = s; o.textContent = s; fs.append(o); });
   fs.value = cur;
 }
 
@@ -822,6 +833,21 @@ function notice(kind, text, action) {
     b.addEventListener("click", action.run); n.append(b);
   }
 }
+// A question about one task or note (a failed write, a change made on two devices). Each has its own card,
+// so a second failure does not replace the first; the card stays until one of its buttons is pressed.
+const asks = new Map();
+function ask(key, kind, text, actions) {
+  dropAsk(key);
+  const n = document.createElement("div"); n.className = "notice ask " + kind; n.setAttribute("role", "alert");
+  const p = document.createElement("p"); p.textContent = text; n.append(p);
+  for (const a of actions) {
+    const b = document.createElement("button"); b.type = "button"; b.className = "btn"; b.textContent = a.label;
+    b.addEventListener("click", () => { dropAsk(key); if (a.run) a.run(); }); n.append(b);
+  }
+  $("notice").after(n); asks.set(key, n);
+  if (n.scrollIntoView) n.scrollIntoView({ block: "center" });
+}
+function dropAsk(key) { const n = asks.get(key); if (n) { n.remove(); asks.delete(key); } }
 // Some app viewers size the page frame to the whole page height and scroll outside it.
 // Then fixed-position layers sit at the page bottom, out of sight: place them next to the last tap instead.
 let lastTapY = 0;
@@ -849,8 +875,6 @@ async function readSheetRows() {
   const res = await call(SHEETS, "get_values", { spreadsheetId: FILE_ID, range: TAB + "!A1:Z" });
   const p = payloadOf(res);
   if (!p || !Array.isArray(p.values)) throw { code: "parse_error" };
-  const hi = headerIndex(p.values);
-  if (hi >= 0) state.sheetHead = { hi, head: p.values[hi].map(cellStr) };
   return p.values;
 }
 
@@ -872,181 +896,172 @@ async function fetchTasks() {
   return t;
 }
 
-const colLetter = (i) => { let s = ""; i++; while (i > 0) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; };
-
-// Re-read the sheet and find the row that still holds this task, so a write never lands on a shifted row
-async function locate(t) {
-  const rows = await readSheetRows();
-  const hi = headerIndex(rows);
-  if (hi < 0) throw { code: "parse_error" };
-  const head = rows[hi].map(cellStr);
-  const ix = (c) => head.indexOf(c);
-  const same = t[ID_COL] && ix(ID_COL) >= 0
-    ? (r) => r && cellStr(r[ix(ID_COL)]) === t[ID_COL]
-    : (r) => r && cellStr(r[ix("Задача")]) === t["Задача"] && cellStr(r[ix("Проект")]) === t["Проект"] && cellStr(r[ix("Срок")]) === t["Срок"];
-  let row = null;
-  if (t.row && same(rows[t.row - 1])) row = t.row;
-  else { const k = rows.findIndex((r, i) => i > hi && same(r)); if (k >= 0) row = k + 1; }
-  if (!row) throw { code: "row_moved" };
-  return { row, head, hi, rows };
+// ---------- writes: one request to the script (Code.gs) per action ----------
+// The script finds the row by ID itself, so nothing depends on row numbers read earlier.
+const SHEET = "Задачи";
+// Reading waits for the end of writing: a list read half-way would show a task twice, not at all or with its old status
+function beginWrite() { state.writes++; state.wseq = (state.wseq || 0) + 1; }
+function endWrite() {
+  state.writes--;
+  if (state.writes) return;
+  if (state.loadWanted && !state.loading) { state.loadWanted = false; load(true); }
+  if (notes.wanted) { notes.wanted = false; loadNotes(); }
 }
-
-async function ensureCols(head, hi, names) {
-  const add = names.filter((n) => (n === DONE_COL || n === HOURS_COL || n === ID_COL) && !head.includes(n));
-  if (!add.length) return;
-  await call(SHEETS, "update_values", { spreadsheetId: FILE_ID, range: TAB + "!" + colLetter(head.length) + (hi + 1), values: [add] });
-  head.push(...add);
-}
-
-// One call to the script: it finds the row itself and writes the fields (Code.gs «save_row»).
-// Returns the row, or null when the script is older and does not know save_row (then the page reads and writes itself).
-async function saveRowFast(match, hint, set) {
-  if (state.noSaveRow) return null;
-  let res;
-  try {
-    const m = match[ID_COL] ? { [ID_COL]: match[ID_COL] } : { "Задача": match["Задача"], "Проект": match["Проект"], "Срок": match["Срок"] };
-    res = await call(SHEETS, "save_row", { sheet: TAB.replace(/^'|'$/g, ""), match: m, row: hint || 0, set });
-  } catch (e) {
-    if (e && /Неизвестная операция|save_row/.test(e.message || "")) { state.noSaveRow = true; return null; }
-    throw e;
-  }
-  const p = payloadOf(res);
+async function script(tool, input) {
+  let p;
+  try { p = payloadOf(await call(SHEETS, tool, input)); }
+  catch (e) { throw e && /Неизвестная операция/.test(e.message || "") ? { code: "old_script" } : e; }
   if (!p) throw { code: "parse_error" };
-  if (p.error) throw { code: p.error };
-  return p.row;
+  if (p.error) throw { code: p.error, cur: p.cur, fields: p.fields };
+  return p;
 }
+const matchOf = (t) => (t[ID_COL] ? { [ID_COL]: t[ID_COL] } : { "Задача": t["Задача"], "Проект": t["Проект"], "Срок": t["Срок"] });
+// the list may have been re-read since: the object that is on screen now for the same task
+const live = (t) => (state.tasks || []).find((x) => x === t || (t[ID_COL] && x[ID_COL] === t[ID_COL])) || t;
+// what the sheet really holds after the write (or instead of it)
+function applyRow(t, cur) {
+  if (!cur) return;
+  COLS.concat(ID_COL).forEach((c) => { t[c] = cellStr(cur[c]); });
+  if (t["Статус"] === "Новая") t["Статус"] = OPEN;
+}
+const todayRu = () => isoToRu(ruToIso(new Date()));
 
-async function setStatus(t, value, opts) {
-  if (t.saving || value === t["Статус"]) { render(); return; }
-  const prev = t["Статус"];
-  t.saving = true; state.writes++;
-  t["Статус"] = value; classify(t); render();
+/** Write fields of a task; the screen shows them at once. opt: { was, msg, undo, retry } */
+async function writeTask(t0, set, opt) {
+  const t = live(t0);
+  if (t.saving) return;
+  const orig = {}; COLS.concat(ID_COL).forEach((c) => { orig[c] = t[c]; });
+  const was = opt.was || {};
+  if (!opt.was) Object.keys(set).forEach((k) => { if (k !== DONE_COL) was[k] = orig[k] || ""; });
+  const name = orig["Задача"] || "Без названия", key = "t:" + (orig[ID_COL] || name);
+  dropAsk(key);
+  Object.assign(t, set); t.saving = true; beginWrite(); classify(t); render();
   try {
-    const set = { "Статус": value };
-    const hasDone = !!(state.sheetHead && state.sheetHead.head.includes(DONE_COL));
-    const stamp = value === DONE ? isoToRu(ruToIso(new Date())) : "";
-    if (value === DONE || (prev === DONE && hasDone)) set[DONE_COL] = stamp;
-    const fastRow = await saveRowFast(t, t.row, set);
-    if (fastRow) {
-      t.row = fastRow;
-      if (DONE_COL in set) { t[DONE_COL] = stamp; classify(t); }
-      if (prev !== DONE && prev !== FAIL) t.prevStatus = prev;
-      if (!(opts && opts.quiet)) toast(value === DONE ? "Отмечено «Сделано»" : value === FAIL ? "Отмечено «Не выполнено»" : "Статус: " + value, () => setStatus(t, prev, { quiet: true }));
-      state.updatedAt = new Date();
-      return;
-    }
-    const { row, head, hi } = await locate(Object.assign({}, t, { "Статус": prev }));
-    const si = head.indexOf("Статус");
-    if (si < 0) throw { code: "parse_error" };
-    await call(SHEETS, "update_values", { spreadsheetId: FILE_ID, range: TAB + "!" + colLetter(si) + row, values: [[value]] });
-    t.row = row;
-    // completion date: set on «Готово», cleared when un-ticked; the column is added after the last header if missing
-    if (value === DONE || prev === DONE) {
-      try {
-        let di = head.indexOf(DONE_COL);
-        if (di < 0 && value === DONE) {
-          di = head.length;
-          await call(SHEETS, "update_values", { spreadsheetId: FILE_ID, range: TAB + "!" + colLetter(di) + (hi + 1), values: [[DONE_COL]] });
-        }
-        if (di >= 0) {
-          const stamp = value === DONE ? isoToRu(ruToIso(new Date())) : "";
-          await call(SHEETS, "update_values", { spreadsheetId: FILE_ID, range: TAB + "!" + colLetter(di) + row, values: [[stamp]] });
-          t[DONE_COL] = stamp; classify(t);
-        }
-      } catch (e) { /* status is saved; the date is a nice-to-have */ }
-    }
-    if (prev !== DONE && prev !== FAIL) t.prevStatus = prev;
-    if (!(opts && opts.quiet)) {
-      toast(value === DONE ? "Отмечено «Сделано»" : value === FAIL ? "Отмечено «Не выполнено»" : "Статус: " + value, () => setStatus(t, prev, { quiet: true }));
-    }
+    const r = await script("save_row", { sheet: SHEET, match: matchOf(orig), row: t.row || 0, set, was });
+    t.row = r.row; applyRow(t, r.cur);
     state.updatedAt = new Date();
+    toast(opt.msg, opt.undo);
   } catch (err) {
-    t["Статус"] = prev; classify(t);
-    actionError(err || {});
+    Object.assign(t, orig);
+    if (err && err.code === "conflict") {
+      applyRow(t, err.cur);
+      const theirs = err.fields.map((f) => f + ": " + (cellStr(err.cur[f]) || "—")).join("; ");
+      const mine = err.fields.map((f) => f + ": " + (set[f] || "—")).join("; ");
+      const rest = {}; Object.keys(set).forEach((k) => { if (!err.fields.includes(k)) rest[k] = set[k]; });
+      if (err.fields.includes("Статус")) delete rest[DONE_COL];
+      const restWas = {}; Object.keys(was).forEach((k) => { if (k in rest) restWas[k] = was[k]; });
+      ask(key, "warn", "Задачу «" + name + "» уже изменили на другом устройстве. Сейчас в таблице: " + theirs + ". У вас: " + mine + ".", [
+        { label: "Оставить моё", run: () => writeTask(t, set, Object.assign({}, opt, { was: {} })) },
+        { label: "Оставить из таблицы", run: () => { if (Object.keys(rest).length) writeTask(t, rest, { was: restWas, msg: "Изменения сохранены" }); } },
+      ]);
+    } else actionError(err || {}, { key, name, retry: () => writeTask(t, set, Object.assign({}, opt, { was })) });
   } finally {
-    t.saving = false; state.writes--; render();
+    t.saving = false; classify(t); if (state.tasks && !state.offline) saveCache();
+    endWrite(); render();
   }
 }
-// tick a closing status; ticking it again returns the task to the status it had before
-function toggleTo(t, closing) {
-  if (t["Статус"] === closing) setStatus(t, t.prevStatus && t.prevStatus !== DONE && t.prevStatus !== FAIL ? t.prevStatus : "В работе");
-  else setStatus(t, closing);
-}
 
+function setStatus(t, value, opts) {
+  if (t.saving || value === t["Статус"]) { render(); return; }
+  const prev = t["Статус"], prevDone = t[DONE_COL];
+  const set = { "Статус": value };
+  // «Отменить» brings back the old completion date, not today's
+  if (value === DONE || prev === DONE) set[DONE_COL] = opts && opts.done !== undefined ? opts.done : value === DONE ? todayRu() : "";
+  const msg = value === DONE ? "Отмечено «Сделано»" : value === FAIL ? "Отмечено «Не выполнено»" : "Статус: " + value;
+  return writeTask(t, set, { msg, undo: opts && opts.quiet ? null : () => setStatus(live(t), prev, { quiet: true, done: prevDone }) });
+}
 function isoToRu(v) { const m = v.match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? m[3] + "." + m[2] + "." + m[1] : ""; }
 function ruToIso(d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
 
 // a sentence starts with a capital letter: "проверить ПЛК" -> "Проверить ПЛК"
 const capFirst = (s) => s ? s.charAt(0).toLocaleUpperCase() + s.slice(1) : s;
 
-async function addTask(e) {
-  e.preventDefault();
-  const err = $("fErr"); err.hidden = true;
-  const fields = {
+// what the form holds, as it goes to the sheet
+function readForm() {
+  return {
     "Задача": capFirst($("fTitle").value.trim()), "Проект": $("fProjSel").value === NEW_PROJ ? capFirst($("fProj").value.trim()) : $("fProjSel").value, "Срок": isoToRu($("fDue").value),
     "Приоритет": $("fPrio").value, "Статус": $("fStatus").value || OPEN, "Заметка": capFirst($("fNote").value.trim()),
     [HOURS_COL]: $("fHours").value.trim().replace(".", ","),
   };
-  if (fields[HOURS_COL] && !(parseFloat(fields[HOURS_COL].replace(",", ".")) >= 0)) { err.textContent = "Часы — это число, например 1,5."; err.hidden = false; $("fHours").focus(); return; }
-  if (fields["Статус"] === DONE) fields[DONE_COL] = isoToRu(ruToIso(new Date()));
+}
+function addTask(e) {
+  e.preventDefault();
+  const err = $("fErr"); err.hidden = true;
+  const fields = readForm(), changed = (k) => !editing || fields[k] !== editForm[k];
+  if (changed(HOURS_COL) && fields[HOURS_COL] && !(parseFloat(fields[HOURS_COL].replace(",", ".")) >= 0)) { err.textContent = "Часы — это число, например 1,5."; err.hidden = false; $("fHours").focus(); return; }
   if (!fields["Задача"]) { err.textContent = "Введите название задачи."; err.hidden = false; $("fTitle").focus(); return; }
-  if (!mcp || state.offline) { err.textContent = state.offline ? "Нет связи с таблицей: сохранить сейчас нельзя." : "Здесь страница не может писать в Google Таблицу."; err.hidden = false; return; }
+  if (!mcp || state.offline || !state.tasks) { err.textContent = mcp ? "Нет связи с таблицей: сохранить сейчас нельзя." : "Здесь страница не может писать в Google Таблицу."; err.hidden = false; return; }
   if (editing) return saveEdit(fields);
+  if (fields["Статус"] === DONE) fields[DONE_COL] = todayRu();
   fields[ID_COL] = newId();
-  // fast path: the column order is known from the last read and no column is missing, so one append is enough;
   // the form closes at once and the task shows in the list as «сохраняю…» until the sheet confirms
-  const sh = state.sheetHead, need = Object.keys(fields).filter((k) => fields[k] && k !== "Задача");
-  if (sh && state.tasks && need.every((k) => sh.head.includes(k))) {
-    const line = sh.head.map((h) => (h in fields ? fields[h] : ""));
-    while (line.length && line[line.length - 1] === "") line.pop();
-    $("addForm").reset(); $("fStatus").value = OPEN; $("fPrio").value = "Средний"; $("fProj").hidden = true;
-    closeForm();
-    appendInBackground(fields, line, sh.hi);
-    return;
-  }
-  const btn = $("fSave"); btn.disabled = true; btn.textContent = "Сохраняю…"; state.writes++;
-  try {
-    const rows = await readSheetRows();
-    const hi = headerIndex(rows);
-    if (hi < 0) throw { code: "parse_error" };
-    const head = rows[hi].map(cellStr);
-    await ensureCols(head, hi, Object.keys(fields).filter((k) => fields[k] && k !== "Задача"));
-    const line = head.map((h) => (h in fields ? fields[h] : ""));
-    while (line.length && line[line.length - 1] === "") line.pop();
-    await call(SHEETS, "append_values", { spreadsheetId: FILE_ID, range: TAB + "!A" + (hi + 1), values: [line] });
-    $("addForm").reset(); $("fStatus").value = OPEN; $("fPrio").value = "Средний"; $("fProj").hidden = true;
-    closeForm();
-    toast("Задача добавлена в таблицу");
-    state.writes--; btn.disabled = false; btn.textContent = SAVE_NEW;
-    await load(true);
-    return;
-  } catch (ex) {
-    actionError(ex || {}, true);
-  }
-  state.writes--; btn.disabled = false; btn.textContent = SAVE_NEW;
+  $("addForm").reset(); $("fStatus").value = OPEN; $("fPrio").value = "Средний"; $("fProj").hidden = true;
+  closeForm();
+  sendNew(fields, "Задача добавлена в таблицу");
 }
 
-async function appendInBackground(fields, line, hi) {
-  const t = classify(Object.assign({ row: null, saving: true, pending: true }, fields));
-  state.tasks.push(t); state.writes++; render();
+// ---------- new tasks that are not in the sheet yet ----------
+// They are kept in this browser from the moment «Добавить» is pressed until the sheet confirms, so a lost connection
+// or a closed app does not lose the text. In the list such a task says «не записано» and has its own «Повторить».
+const OUTBOX = "planner.outbox.v1";
+let outbox = [];
+try { const o = JSON.parse(localStorage.getItem(OUTBOX) || "[]"); if (Array.isArray(o)) outbox = o.filter((x) => x && x[ID_COL]); } catch (e) {}
+const saveOutbox = () => { try { localStorage.setItem(OUTBOX, JSON.stringify(outbox)); } catch (e) {} };
+const dropOutbox = (id) => { outbox = outbox.filter((x) => x[ID_COL] !== id); saveOutbox(); };
+const inOutbox = (t) => outbox.some((x) => x[ID_COL] === t[ID_COL]);
+const written = () => (state.tasks || []).filter((t) => !inOutbox(t)); // tasks on screen that are in the sheet
+// the list from the sheet plus what is still waiting; a task that did reach the sheet leaves the outbox
+function withOutbox(tasks) {
+  const ids = new Set(tasks.map((t) => t[ID_COL]));
+  if (outbox.some((x) => ids.has(x[ID_COL]))) { outbox = outbox.filter((x) => !ids.has(x[ID_COL])); saveOutbox(); }
+  return tasks.concat(outbox.map((f) => {
+    const old = (state.tasks || []).find((t) => t[ID_COL] === f[ID_COL]);
+    if (old) return old;
+    const t = { row: null, unsaved: true }; COLS.forEach((c) => { t[c] = f[c] || ""; }); t[ID_COL] = f[ID_COL];
+    return classify(t);
+  }));
+}
+async function sendNew(fields, msg) {
+  if (!outbox.some((x) => x[ID_COL] === fields[ID_COL])) { outbox.push(fields); saveOutbox(); }
+  state.tasks = withOutbox(written());
+  const t = state.tasks.find((x) => x[ID_COL] === fields[ID_COL]);
+  t.saving = true; t.unsaved = false; beginWrite(); render();
   try {
-    await call(SHEETS, "append_values", { spreadsheetId: FILE_ID, range: TAB + "!A" + (hi + 1), values: [line] });
-    t.saving = false; delete t.pending;
-    state.updatedAt = new Date(); saveCache();
-    toast("Задача добавлена в таблицу");
-  } catch (ex) {
-    state.tasks = (state.tasks || []).filter((x) => x !== t);
-    actionError(ex || {}, false, () => { if (state.tasks) appendInBackground(fields, line, hi); });
+    const r = await script("add_row", { sheet: SHEET, set: fields });
+    dropOutbox(fields[ID_COL]);
+    t.row = r.row; applyRow(t, r.cur);
+    state.updatedAt = new Date();
+    toast(msg);
+  } catch (err) {
+    t.unsaved = true;
+    if (err && err.code === "network") toast("Нет связи: задача осталась в списке с пометкой «не записано»");
+    else actionError(err || {}, { key: "t:" + fields[ID_COL], name: fields["Задача"] });
   } finally {
-    state.writes--; render();
+    t.saving = false; classify(t); if (!state.offline) saveCache();
+    endWrite(); render();
   }
 }
+function retryNew(t) {
+  if (t.saving) return;
+  if (!mcp || state.offline) { toast("Нет связи с таблицей. Нажмите «Обновить», когда связь появится."); return; }
+  const f = outbox.find((x) => x[ID_COL] === t[ID_COL]); if (!f) return;
+  dropAsk("t:" + t[ID_COL]);
+  sendNew(f, "Задача добавлена в таблицу");
+}
+function forgetNew(t) {
+  const f = outbox.find((x) => x[ID_COL] === t[ID_COL]);
+  dropOutbox(t[ID_COL]); dropAsk("t:" + t[ID_COL]);
+  state.tasks = (state.tasks || []).filter((x) => x !== t); render();
+  toast("Задача удалена", f && (() => { outbox.push(f); saveOutbox(); state.tasks = withOutbox(written()); render(); }));
+}
 
-function actionError(err, inForm, retry) {
+// opt: { key, name, retry }: which task or note it is about; its card stays until a button is pressed
+function actionError(err, opt) {
+  opt = opt || {};
   const show = (kind, text, action) => {
-    if (!action && retry) action = { label: "Повторить", run: retry };
-    if (inForm) { const e = $("fErr"); e.textContent = text; e.hidden = false; }
-    notice(kind, text, action);
+    if (!action && opt.retry) action = { label: "Повторить", run: opt.retry };
+    if (opt.key) ask(opt.key, kind, (opt.name ? "«" + opt.name + "». " : "") + text, [action, { label: "Закрыть" }].filter(Boolean));
+    else notice(kind, text, action);
   };
   switch (err.code) {
     case "approval_required": show("warn", "Нужно ваше разрешение, чтобы страница записала изменения в Google Таблицу. Подтвердите запрос и повторите действие."); break;
@@ -1054,6 +1069,7 @@ function actionError(err, inForm, retry) {
     case "needs_reauth": show("err", "Подключение к Google Sheets устарело. Переподключите его в настройках коннекторов claude.ai и повторите."); break;
     case "server_not_connected": show("err", "Google Sheets не подключён. Без него можно только смотреть задачи; подключите его в настройках коннекторов claude.ai."); break;
     case "blocked_by_policy": show("err", "Политика организации запрещает этой странице писать в Google Таблицу."); break;
+    case "old_script": show("warn", "Скрипт таблицы старый: вставьте новый Code.gs и выпустите новую версию развёртывания."); break;
     case "row_moved": show("warn", "Строка в таблице изменилась с момента загрузки. Обновите список и повторите.", { label: "Обновить", run: () => load() }); break;
     case "parse_error": show("err", "На листе «Задачи» не найден заголовок «Задача» или «Статус». Проверьте, что колонки не переименованы."); break;
     default: {
@@ -1093,65 +1109,19 @@ function renderArchive() {
   go.textContent = archConfirm ? "Перенести" : "В архив";
 }
 
-async function sheetIds() {
-  const p = payloadOf(await call(SHEETS, "get_spreadsheet", { spreadsheetId: FILE_ID, fields: ["sheets.properties.sheetId", "sheets.properties.title"] }));
-  const list = (p && (p.sheets || (p.content && p.content.sheets))) || [];
-  const id = (title) => { const s = list.find((x) => x.properties && x.properties.title === title); return s ? s.properties.sheetId : null; };
-  return { tasks: id("Задачи"), archive: id(ARCH) };
-}
-
 async function archiveOld() {
   if (!archConfirm) { archConfirm = true; renderArchive(); return; }
-  archBusy = true; state.writes++; renderArchive();
+  archBusy = true; beginWrite(); renderArchive();
   try {
-    let ids = await sheetIds();
-    if (ids.tasks === null) throw { code: "parse_error" };
-    const rows = await readSheetRows();
-    const hi = headerIndex(rows);
-    if (hi < 0) throw { code: "parse_error" };
-    const head = rows[hi].map(cellStr), ix = (c) => head.indexOf(c);
-    const pick = [];
-    rows.forEach((r, i) => {
-      if (i <= hi || !r) return;
-      if (isOld(cellStr(r[ix("Статус")]), ix(DONE_COL) >= 0 ? cellStr(r[ix(DONE_COL)]) : "", cellStr(r[ix("Срок")]))) pick.push(i);
-    });
-    if (!pick.length) { toast("Переносить нечего"); return; }
-
-    // archive sheet + header (same columns as «Задачи» plus «В архиве»)
-    if (ids.archive === null) {
-      await call(SHEETS, "update_spreadsheet", { spreadsheetId: FILE_ID, requests: [{ addSheet: { properties: { title: ARCH } } }] });
-      ids = await sheetIds();
-      if (ids.archive === null) throw { code: "parse_error" };
-    }
-    const ap = payloadOf(await call(SHEETS, "get_values", { spreadsheetId: FILE_ID, range: ARCH_TAB + "!1:1" }));
-    let aHead = ((ap && ap.values && ap.values[0]) || []).map(cellStr);
-    const want = [...head.filter(Boolean), ARCH_COL];
-    const missing = want.filter((h) => !aHead.includes(h));
-    if (missing.length) {
-      aHead = aHead.length ? aHead.concat(missing) : want;
-      await call(SHEETS, "update_values", { spreadsheetId: FILE_ID, range: ARCH_TAB + "!A1", values: [aHead] });
-    }
-    const stamp = isoToRu(ruToIso(new Date()));
-    const out = pick.map((i) => aHead.map((h) => (h === ARCH_COL ? stamp : ix(h) >= 0 ? cellStr(rows[i][ix(h)]) : "")));
-    await call(SHEETS, "append_values", { spreadsheetId: FILE_ID, range: ARCH_TAB + "!A1", values: out });
-
-    // delete from «Задачи» only if those rows are still exactly where they were
-    const again = await readSheetRows();
-    const same = pick.every((i) => JSON.stringify((again[i] || []).map(cellStr)) === JSON.stringify((rows[i] || []).map(cellStr)));
-    if (!same) {
-      notice("warn", "Задачи скопированы в «Архив», но таблицу за это время меняли, поэтому строки на листе «Задачи» я не удалил. Удалите их вручную или повторите позже.");
-    } else {
-      const requests = pick.slice().sort((a, b) => b - a)
-        .map((i) => ({ deleteDimension: { range: { sheetId: ids.tasks, dimension: "ROWS", startIndex: i, endIndex: i + 1 } } }));
-      await call(SHEETS, "update_spreadsheet", { spreadsheetId: FILE_ID, requests });
-      toast("В архив перенесено: " + pick.length);
-    }
-    archiveGid = ids.archive;
+    // exactly the tasks counted on screen; one changed meanwhile no longer matches and stays
+    const rows = oldTasks().filter((t) => !t.unsaved && !t.saving).map((t) => Object.assign(matchOf(t), { "Статус": t["Статус"], [DONE_COL]: t[DONE_COL] }));
+    const r = await script("archive", { rows, date: todayRu() });
+    if (r.sheetId !== null && r.sheetId !== undefined) archiveGid = r.sheetId;
+    toast(r.moved ? "В архив перенесено: " + r.moved : "Переносить нечего");
   } catch (err) {
     actionError(err || {});
   } finally {
-    archBusy = false; archConfirm = false; state.writes--;
-    await load(true);
+    archBusy = false; archConfirm = false; state.loadWanted = true; endWrite(); renderArchive();
   }
 }
 
@@ -1160,7 +1130,7 @@ let retried = false;
 // last good copy of the list, kept in this browser so the page still shows tasks without a connection
 const CACHE = "planner.cache.v1";
 function saveCache() {
-  try { localStorage.setItem(CACHE, JSON.stringify({ at: Date.now(), tasks: state.tasks.filter((t) => !t.pending).map((t) => { const o = { row: t.row, [ID_COL]: t[ID_COL] || "" }; COLS.forEach((c) => { o[c] = t[c]; }); return o; }) })); } catch (e) {}
+  try { localStorage.setItem(CACHE, JSON.stringify({ at: Date.now(), tasks: written().map((t) => { const o = { row: t.row, [ID_COL]: t[ID_COL] || "" }; COLS.forEach((c) => { o[c] = t[c]; }); return o; }) })); } catch (e) {}
 }
 function readCache() {
   try { const c = JSON.parse(localStorage.getItem(CACHE) || "null"); if (c && Array.isArray(c.tasks)) return c; } catch (e) {}
@@ -1170,7 +1140,7 @@ function dropCache() { try { localStorage.removeItem(CACHE); } catch (e) {} }
 function showCache(why) {
   const c = readCache();
   if (!c) return false;
-  state.tasks = c.tasks.map(classify); state.offline = true; state.cachedAt = new Date(c.at);
+  state.tasks = withOutbox(c.tasks.map(classify)); state.offline = true; state.cachedAt = new Date(c.at);
   const at = state.cachedAt.toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
   notice("warn", why + " Показан список, сохранённый " + at + ". Изменения недоступны, пока нет связи.", mcp ? { label: "Повторить", run: () => load() } : null);
   return true;
@@ -1178,47 +1148,42 @@ function showCache(why) {
 
 async function load(quiet) {
   if (!mcp || state.loading) return;
+  if (state.writes) { state.loadWanted = true; return; } // runs when the writes end
+  const seq = state.wseq;
   state.loading = true;
   const btn = $("refresh"); btn.disabled = true; btn.classList.add("loading");
   if (!state.tasks) renderList();
   try {
     const tasks = await fetchTasks();
-    const key = (t) => t[ID_COL] || t["Задача"] + "|" + t["Проект"];
-    const prevMap = new Map((state.tasks || []).map((t) => [key(t), t.prevStatus]));
-    const pend = (state.tasks || []).filter((t) => t.pending);
-    state.tasks = tasks.map((t) => { const p = prevMap.get(key(t)); if (p) t.prevStatus = p; return classify(t); }).concat(pend);
+    if (state.wseq !== seq) { state.loadWanted = true; return; } // something was written meanwhile: this copy is already old
+    state.tasks = withOutbox(tasks.map(classify));
     if (openTask && !state.tasks.includes(openTask)) {
       const o = openTask;
       openTask = state.tasks.find((t) => (o[ID_COL] ? t[ID_COL] === o[ID_COL] : t["Задача"] === o["Задача"] && t["Проект"] === o["Проект"] && t["Срок"] === o["Срок"])) || null;
     }
-    if (!state.writes && tasks.some((t) => !t[ID_COL])) fillIds(tasks).catch(() => {}); // once: old tasks get their numbers
+    // rows typed or copied straight in the sheet: the script gives them their own numbers, then the list is read again
+    const noIds = tasks.some((t, i) => !t[ID_COL] || tasks.findIndex((x) => x[ID_COL] === t[ID_COL]) !== i);
+    if (noIds && !state.idsAsked) fillIds();
+    state.idsAsked = false;
     state.updatedAt = new Date();
     retried = false; state.offline = false; state.cachedAt = null;
     saveCache();
     if (!quiet || $("notice").classList.contains("warn")) notice(null);
+    if (notes.offline) loadNotes(true); // the connection is back for the notes too
   } catch (err) {
     handleError(err || {});
   } finally {
     state.loading = false; btn.classList.remove("loading");
     render();
+    if (state.loadWanted && !state.writes) { state.loadWanted = false; load(true); }
   }
 }
 
-// writes the «ID» column in one call: the header (added after the last column if missing) and a number for every task without one
-async function fillIds(tasks) {
-  const sh = state.sheetHead; if (!sh) return;
-  let col = sh.head.indexOf(ID_COL);
-  const addHead = col < 0;
-  if (addHead) { col = sh.head.length; while (col > 0 && !sh.head[col - 1]) col--; }
-  const last = Math.max(...tasks.map((t) => t.row || 0));
-  if (last <= sh.hi + 1 && !addHead) return;
-  const byRow = new Map(tasks.map((t) => [t.row, t])), fresh = new Map();
-  const vals = [[ID_COL]];
-  for (let r = sh.hi + 2; r <= last; r++) { const t = byRow.get(r); if (t && !t[ID_COL]) fresh.set(t, newId()); vals.push([t ? t[ID_COL] || fresh.get(t) : ""]); }
-  await call(SHEETS, "update_values", { spreadsheetId: FILE_ID, range: TAB + "!" + colLetter(col) + (sh.hi + 1), values: vals });
-  fresh.forEach((id, t) => { if (!t[ID_COL]) t[ID_COL] = id; }); // only after the sheet has them
-  if (addHead) sh.head[col] = ID_COL;
-  saveCache();
+async function fillIds() {
+  beginWrite();
+  try { await script("fill_ids", { sheet: SHEET }); state.idsAsked = true; state.loadWanted = true; } // asked once per reading: no endless loop
+  catch (e) { /* old script or no connection: next time */ }
+  finally { endWrite(); }
 }
 
 function handleError(err) {
@@ -1251,54 +1216,15 @@ async function openPermissions() {
   catch (e) { notice("warn", "Откройте меню разрешений артефакта и включите Google Sheets."); return; }
   load();
 }
-// Edit: the form closes at once, the task shows the new values as «сохраняю…»; the row is re-checked and written in the background
+// Edit: the form closes at once and only the fields changed in it are written;
+// a due date the form cannot show («до Нового года») stays as it is unless a new one is picked
 function saveEdit(fields) {
-  const t = editing;
+  const t = editing, set = {}, was = {};
+  for (const k of Object.keys(fields)) if (fields[k] !== editForm[k]) { set[k] = fields[k]; was[k] = editWas[k]; }
   closeForm();
-  editInBackground(t, fields);
-}
-async function editInBackground(t, fields) {
-  if (t.saving) return;
-  const KEYS = ["Задача", "Проект", "Срок", "Приоритет", "Статус", "Заметка", HOURS_COL, DONE_COL];
-  const orig = {}; KEYS.forEach((k) => { orig[k] = t[k]; }); orig[ID_COL] = t[ID_COL];
-  const was = orig["Статус"], now = fields["Статус"];
-  const stamp = now === DONE && was !== DONE ? isoToRu(ruToIso(new Date())) : was === DONE && now !== DONE ? "" : null;
-  Object.assign(t, fields); if (stamp !== null) t[DONE_COL] = stamp;
-  t.saving = true; state.writes++; classify(t); render();
-  try {
-    const set = {};
-    for (const h of ["Задача", "Проект", "Срок", "Приоритет", "Статус", "Заметка"]) set[h] = fields[h];
-    const head0 = state.sheetHead ? state.sheetHead.head : [];
-    if (fields[HOURS_COL] || head0.includes(HOURS_COL)) set[HOURS_COL] = fields[HOURS_COL] || "";
-    if (stamp) set[DONE_COL] = stamp; else if (stamp === "" && head0.includes(DONE_COL)) set[DONE_COL] = "";
-    const fastRow = await saveRowFast(orig, t.row, set);
-    if (fastRow) {
-      t.row = fastRow; t.saving = false;
-      state.updatedAt = new Date(); saveCache();
-      toast("Изменения сохранены");
-      if (!(state.tasks || []).includes(t)) load(true);
-      return;
-    }
-    const { row, head, hi, rows } = await locate(Object.assign({}, t, orig));
-    const line = head.map((h, i) => cellStr((rows[row - 1] || [])[i]));
-    const put = (h, v) => { let i = head.indexOf(h); if (i < 0) return false; line[i] = v; return true; };
-    if (fields[HOURS_COL] && !head.includes(HOURS_COL)) { await ensureCols(head, hi, [HOURS_COL]); while (line.length < head.length) line.push(""); }
-    for (const h of ["Задача", "Проект", "Срок", "Приоритет", "Статус", "Заметка", HOURS_COL]) put(h, fields[h]);
-    // completion date follows the status, as with the circles
-    if (stamp) { if (!put(DONE_COL, stamp)) { await ensureCols(head, hi, [DONE_COL]); while (line.length < head.length) line.push(""); put(DONE_COL, stamp); } }
-    else if (stamp === "") put(DONE_COL, "");
-    await call(SHEETS, "update_values", { spreadsheetId: FILE_ID, range: TAB + "!A" + row + ":" + colLetter(line.length - 1) + row, values: [line] });
-    t.row = row; t.saving = false;
-    state.updatedAt = new Date(); saveCache();
-    toast("Изменения сохранены");
-    if (!(state.tasks || []).includes(t)) load(true); // the list was reloaded meanwhile: show the saved row
-  } catch (ex) {
-    Object.assign(t, orig); t.saving = false; classify(t);
-    actionError(ex || {}, false, () => editInBackground(t, fields));
-  } finally {
-    if (t.saving) t.saving = false;
-    state.writes--; render();
-  }
+  if (!Object.keys(set).length) return;
+  if ("Статус" in set && (set["Статус"] === DONE || editWas["Статус"] === DONE)) set[DONE_COL] = set["Статус"] === DONE ? todayRu() : "";
+  return writeTask(t, set, { was, msg: "Изменения сохранены" });
 }
 
 function noMcp() {
@@ -1309,6 +1235,7 @@ function noMcp() {
 // ---------- form open/close ----------
 // Copy: open the form pre-filled from a task, due tomorrow, status «В работе»; the date can be changed before saving
 let editing = null; // task being edited, or null for new/copy
+let editForm = {}, editWas = {}; // the form and the task as they were when it opened
 const SAVE_NEW = "Добавить в таблицу", SAVE_EDIT = "Сохранить";
 function fillForm(t) {
   $("addForm").reset();
@@ -1329,72 +1256,41 @@ function editTask(t) {
   $("fStatus").value = t["Статус"] || OPEN;
   $("fDue").value = t.date ? ruToIso(t.date) : "";
   $("fHours").value = t[HOURS_COL] || "";
+  editForm = readForm(); editWas = {}; COLS.forEach((c) => { editWas[c] = t[c] || ""; });
   openForm("edit");
 }
 // «На завтра»: the task itself moves to tomorrow; a closed task is reopened («В работе», completion date cleared)
-async function moveTomorrow(t) {
+function moveTomorrow(t) {
   if (!mcp || t.saving) return;
-  const KEYS = ["Срок", "Статус", DONE_COL];
-  const orig = {}; KEYS.forEach((k) => { orig[k] = t[k]; });
-  const match = { "Задача": t["Задача"], "Проект": t["Проект"], "Срок": t["Срок"], [ID_COL]: t[ID_COL] };
   // overdue, today or no date: tomorrow; already tomorrow or later: one more day after its own date
   const due = parseDate(t["Срок"]), tmr = dayDate(1);
   const to = due && due >= tmr ? new Date(due.getFullYear(), due.getMonth(), due.getDate() + 1) : tmr;
   const set = { "Срок": isoToRu(ruToIso(to)) };
-  if (closed(t)) { set["Статус"] = OPEN; if (t[DONE_COL] || (state.sheetHead && state.sheetHead.head.includes(DONE_COL))) set[DONE_COL] = ""; }
-  Object.assign(t, set); t.saving = true; state.writes++; classify(t); render();
-  try {
-    let row = await saveRowFast(match, t.row, set);
-    if (!row) {
-      const loc = await locate(Object.assign({}, t, match));
-      for (const k of Object.keys(set)) {
-        const i = loc.head.indexOf(k); if (i < 0) continue;
-        await call(SHEETS, "update_values", { spreadsheetId: FILE_ID, range: TAB + "!" + colLetter(i) + loc.row, values: [[set[k]]] });
-      }
-      row = loc.row;
-    }
-    t.row = row; t.saving = false; state.updatedAt = new Date(); saveCache();
-    toast(to.getTime() === tmr.getTime() ? "Перенесено на завтра" : "Перенесено на " + set["Срок"].slice(0, 5), async () => {
-      const back = {}; KEYS.forEach((k) => { if (k in set) back[k] = orig[k] || ""; });
-      const m2 = { "Задача": t["Задача"], "Проект": t["Проект"], "Срок": t["Срок"], [ID_COL]: t[ID_COL] };
-      Object.assign(t, back); t.saving = true; state.writes++; classify(t); render();
-      try { const r = await saveRowFast(m2, t.row, back); if (!r) await load(true); }
-      catch (e) { actionError(e || {}); await load(true); }
-      finally { t.saving = false; state.writes--; render(); }
-    });
-  } catch (ex) {
-    Object.assign(t, orig); classify(t);
-    actionError(ex || {}, false, () => moveTomorrow(t));
-  } finally {
-    t.saving = false; state.writes--; render();
-  }
+  if (closed(t)) { set["Статус"] = OPEN; set[DONE_COL] = ""; }
+  const back = {}; Object.keys(set).forEach((k) => { back[k] = t[k] || ""; });
+  return writeTask(t, set, {
+    msg: to.getTime() === tmr.getTime() ? "Перенесено на завтра" : "Перенесено на " + set["Срок"].slice(0, 5),
+    undo: () => writeTask(t, back, { msg: "Срок возвращён" }),
+  });
 }
 
 // «Удалить»: the row leaves the sheet at once; «Отменить» in the toast writes it back at the end of the list
-let tasksGid = null;
-async function deleteTask(t) {
+async function deleteTask(t0) {
+  const t = live(t0);
   if (!mcp || t.saving) return;
-  t.saving = true; state.writes++; render();
+  const key = "t:" + (t[ID_COL] || t["Задача"]); dropAsk(key);
+  t.saving = true; beginWrite(); render();
   try {
-    const { row, rows } = await locate(t);
-    if (tasksGid === null) tasksGid = (await sheetIds()).tasks;
-    if (tasksGid === null || tasksGid === undefined) throw { code: "parse_error" };
-    const line = (rows[row - 1] || []).map(cellStr);
-    await call(SHEETS, "update_spreadsheet", { spreadsheetId: FILE_ID, requests: [{ deleteDimension: { range: { sheetId: tasksGid, dimension: "ROWS", startIndex: row - 1, endIndex: row } } }] });
+    const r = await script("delete_row", { sheet: SHEET, match: matchOf(t), row: t.row || 0 });
+    const back = r.cur || Object.fromEntries(COLS.concat(ID_COL).map((c) => [c, t[c] || ""]));
+    if (!back[ID_COL]) back[ID_COL] = newId();
     state.tasks = (state.tasks || []).filter((x) => x !== t);
-    // rows below the deleted one move up by one
-    state.tasks.forEach((x) => { if (x.row && x.row > row) x.row--; });
     state.updatedAt = new Date(); saveCache();
-    const hi = state.sheetHead ? state.sheetHead.hi : 0;
-    toast("Задача удалена", async () => {
-      try { while (line.length && line[line.length - 1] === "") line.pop(); await call(SHEETS, "append_values", { spreadsheetId: FILE_ID, range: TAB + "!A" + (hi + 1), values: [line] }); toast("Задача возвращена"); }
-      catch (e) { actionError(e || {}); }
-      await load(true);
-    });
+    toast("Задача удалена", () => sendNew(back, "Задача возвращена"));
   } catch (ex) {
-    actionError(ex || {}, false, () => deleteTask(t));
+    actionError(ex || {}, { key, name: t["Задача"], retry: () => deleteTask(t) });
   } finally {
-    t.saving = false; state.writes--; render();
+    t.saving = false; endWrite(); render();
   }
 }
 
@@ -1523,7 +1419,7 @@ $("theme").addEventListener("click", () => {
 applyTheme();
 
 // ---------- events ----------
-$("refresh").addEventListener("click", () => { retried = false; load(); });
+$("refresh").addEventListener("click", () => { retried = false; load(); loadNotes(true); });
 $("addBtn").addEventListener("click", () => openForm());
 
 // summary: one line until tapped; the choice is remembered on this device
@@ -1645,12 +1541,12 @@ if (window.ResizeObserver) {
 
 let lastAuto = Date.now();
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible" && state.tasks && !state.writes && Date.now() - lastAuto > 60000) { lastAuto = Date.now(); load(true); }
+  if (document.visibilityState === "visible" && state.tasks && !state.writes && Date.now() - lastAuto > 60000) { lastAuto = Date.now(); load(true); loadNotes(true); }
 });
 
 // start-up waits for notes.js: the first load also reads the notes and opens the remembered tab
 document.addEventListener("DOMContentLoaded", () => {
-  { const c = readCache(); if (c) { state.tasks = c.tasks.map(classify); state.cachedAt = new Date(c.at); state.offline = true; } }
+  { const c = readCache(); if (c) { state.tasks = withOutbox(c.tasks.map(classify)); state.cachedAt = new Date(c.at); state.offline = true; } }
   render();
   state.loading = true; if (!state.tasks) renderList();
   (window.claude && window.claude.use ? window.claude.use("mcp") : Promise.resolve(null))

@@ -3,15 +3,17 @@
  * Вставляется в Google Таблицу «Планировщик задач»: Расширения → Apps Script.
  *
  * Отвечает на запросы приложения теми же операциями, что использует страница в claude.ai:
- * get_values, update_values, append_values, save_row, get_spreadsheet, update_spreadsheet.
+ * get_values, update_values, append_values, get_spreadsheet, update_spreadsheet.
+ * Действия со строками — один запрос на действие, строку скрипт находит сам по ID:
+ * save_row (изменить), add_row (добавить), delete_row (удалить), archive (перенести в «Архив»), fill_ids (раздать ID).
  * Работает только с этой таблицей и только при верном ключе.
  * Напоминания: push_key, push_on, push_off — утреннее уведомление о задачах на сегодня (около 8:00).
  *
  * Ключ: функция setup → «Выполнить», ключ в журнале. Адрес: Управление развертываниями → URL веб-приложения.
  */
 
-/** Номер версии скрипта: приложение показывает его в меню «⋮» («скрипт 4»). Увеличивать при каждой правке. */
-var SCRIPT_VERSION = 4;
+/** Номер версии скрипта: приложение показывает его в меню «⋮» («скрипт 5»). Увеличивать при каждой правке. */
+var SCRIPT_VERSION = 5;
 
 function setup() {
   var props = PropertiesService.getScriptProperties();
@@ -78,7 +80,7 @@ function handle_(tool, input) {
     case 'push_on': {
       if (!/^https:\/\/[\w.-]+\//.test(String(input.endpoint || '')) || !/^[0-9a-f]{32,}$/.test(String(input.secret || ''))) throw new Error('Нет адреса уведомлений');
       var subs = subs_().filter(function (x) { return x.e !== input.endpoint; });
-      subs.push({ e: String(input.endpoint), s: String(input.secret), t: input.test ? 1 : 0, at: new Date().toISOString() });
+      subs.push({ e: String(input.endpoint), s: String(input.secret), t: input.test ? 1 : 0, l: input.lang === 'en' ? 'en' : 'ru', at: new Date().toISOString() });
       saveSubs_(subs.slice(-10));
       pushTrigger_(true);
       var sent = input.test ? sendPush_(input.endpoint) : 0;
@@ -119,6 +121,18 @@ function handle_(tool, input) {
     case 'save_row':
       return saveRow_(ss, input);
 
+    case 'add_row':
+      return addRow_(ss, input);
+
+    case 'delete_row':
+      return deleteRow_(ss, input);
+
+    case 'archive':
+      return archive_(ss, input);
+
+    case 'fill_ids':
+      return fillIds_(ss, input);
+
     case 'get_spreadsheet':
       return { sheets: ss.getSheets().map(function (s) { return { properties: { sheetId: s.getSheetId(), title: s.getName() } }; }) };
 
@@ -146,46 +160,188 @@ function handle_(tool, input) {
   throw new Error('Неизвестная операция: ' + tool);
 }
 
+var ID_ = 'ID', DONE_AT_ = ['Выполнено', 'Закрыто'];
+
+function str_(v) { return String(v === null || v === undefined ? '' : v).trim(); }
+
+/** The sheet as the user sees it: { sh, grid (display values), hi (header row, 0-based), head }. No header: null. */
+function table_(ss, name) {
+  var sh = ss.getSheetByName(name);
+  if (!sh) return null;
+  var lastRow = sh.getLastRow(), lastCol = Math.max(sh.getLastColumn(), 1);
+  if (lastRow < 1) return { sh: sh, grid: [], hi: -1, head: [] };
+  var grid = sh.getRange(1, 1, lastRow, lastCol).getDisplayValues(), hi = -1;
+  for (var i = 0; i < grid.length && hi < 0; i++) {
+    var line = grid[i].map(str_);
+    if (line.indexOf('Задача') >= 0 || line.indexOf('Заголовок') >= 0) hi = i;
+  }
+  var head = hi < 0 ? [] : grid[hi].map(str_);
+  while (head.length && head[head.length - 1] === '') head.pop();
+  return { sh: sh, grid: grid, hi: hi, head: head };
+}
+
+/** Row number (1-based) of the first row whose shown text equals every field of «match»; the hint is tried first. -1: none. */
+function find_(t, match, hint) {
+  var keys = Object.keys(match || {});
+  if (!keys.length) return -1;
+  var same = function (r) {
+    return r && keys.every(function (k) { var c = t.head.indexOf(k); return c >= 0 && str_(r[c]) === str_(match[k]); });
+  };
+  hint = +hint || 0;
+  if (hint > t.hi + 1 && hint <= t.grid.length && same(t.grid[hint - 1])) return hint;
+  for (var j = t.hi + 1; j < t.grid.length; j++) if (same(t.grid[j])) return j + 1;
+  return -1;
+}
+
+/** Column index of a field; a column that is not there yet is added after the last one. */
+function colOf_(t, name) {
+  var c = t.head.indexOf(name);
+  if (c < 0) { t.head.push(name); c = t.head.length - 1; t.sh.getRange(t.hi + 1, c + 1).setValue(name); }
+  return c;
+}
+
+function asObject_(head, row) {
+  var o = {};
+  head.forEach(function (h, i) { if (h && !(h in o)) o[h] = String(row[i] === null || row[i] === undefined ? '' : row[i]); });
+  return o;
+}
+/** The row as it is shown now, after a write: Google may turn «1.1.27» into «01.01.2027». */
+function current_(t, row) { return asObject_(t.head, t.sh.getRange(row, 1, 1, t.head.length).getDisplayValues()[0]); }
+
+/** Same value for the user: equal text, the same date written differently, or the old status «Новая». */
+function equal_(a, b) {
+  a = str_(a); b = str_(b);
+  if (a === b) return true;
+  var full = /^(\d{1,2}\.\d{1,2}\.\d{2,4}|\d{4}-\d{1,2}-\d{1,2})$/;
+  if (full.test(a) && full.test(b)) return dayNum_(a) === dayNum_(b);
+  return (a === 'Новая' ? 'В работе' : a) === (b === 'Новая' ? 'В работе' : b);
+}
+
 /**
- * save_row: find a task's row and write fields in one call (instead of read + write + write from the page).
- * input: { sheet: 'Задачи', match: { 'Задача': …, 'Проект': …, 'Срок': … }, row: hint (1-based), set: { 'Статус': …, 'Выполнено': … } }
- * The row is matched on the text the sheet shows; columns from «set» missing in the header are added after the last one.
- * Returns { row } or { error: 'row_moved' } when no row matches any more.
+ * save_row: find a row and write fields in one call.
+ * input: { sheet, match: { 'ID': … }, row: hint (1-based), set: { 'Статус': … }, was: { 'Статус': what the page showed before } }
+ * With «was», a field changed meanwhile on another device is not overwritten: nothing is written and
+ * { error: 'conflict', fields: […], cur: {…} } is returned. Columns from «set» missing in the header are added.
+ * Returns { row, cur } or { error: 'row_moved' } when no row matches any more.
  */
 function saveRow_(ss, input) {
-  var sh = ss.getSheetByName(input.sheet || 'Задачи');
-  if (!sh) throw new Error('Нет листа ' + input.sheet);
-  var lastRow = sh.getLastRow(), lastCol = Math.max(sh.getLastColumn(), 1);
-  if (lastRow < 1) return { error: 'parse_error' };
-  var grid = sh.getRange(1, 1, lastRow, lastCol).getDisplayValues();
-  var str = function (v) { return String(v === null || v === undefined ? '' : v).trim(); };
-  var hi = -1;
-  for (var i = 0; i < grid.length; i++) { if (grid[i].map(str).indexOf('Задача') >= 0) { hi = i; break; } }
-  if (hi < 0) return { error: 'parse_error' };
-  var head = grid[hi].map(str);
-  while (head.length && head[head.length - 1] === '') head.pop();
-  var match = input.match || {}, keys = Object.keys(match);
-  var same = function (r) {
-    return r && keys.every(function (k) { var c = head.indexOf(k); return c >= 0 && str(r[c]) === str(match[k]); });
-  };
-  var row = -1, hint = +input.row || 0;
-  if (hint > hi + 1 && hint <= grid.length && same(grid[hint - 1])) row = hint;
-  else for (var j = hi + 1; j < grid.length; j++) { if (same(grid[j])) { row = j + 1; break; } }
+  var t = table_(ss, input.sheet || 'Задачи');
+  if (!t) throw new Error('Нет листа ' + input.sheet);
+  if (t.hi < 0) return { error: 'parse_error' };
+  var row = find_(t, input.match, input.row);
   if (row < 0) return { error: 'row_moved' };
-  var set = input.set || {}, put = {};
+  var now = asObject_(t.head, t.grid[row - 1]), set = {}, was = input.was || {};
+  Object.keys(input.set || {}).forEach(function (k) { set[k] = input.set[k]; });
+  var clash = Object.keys(was).filter(function (k) { return k in set && !equal_(now[k], was[k]) && !equal_(now[k], set[k]); });
+  if (clash.length) return { error: 'conflict', fields: clash, row: row, cur: now };
+  // already closed the same way on another device: its date stays
+  if ('Статус' in was && 'Статус' in set && !equal_(was['Статус'], now['Статус']) && equal_(now['Статус'], set['Статус'])) {
+    DONE_AT_.forEach(function (k) { delete set[k]; });
+  }
+  var put = {};
   Object.keys(set).forEach(function (k) {
-    var c = head.indexOf(k);
-    if (c < 0) { head.push(k); c = head.length - 1; sh.getRange(hi + 1, c + 1).setValue(k); }
-    put[c] = cell_(set[k] === null || set[k] === undefined ? '' : set[k]);
+    if (t.head.indexOf(k) < 0 && str_(set[k]) === '') return; // nothing to clear in a column that does not exist
+    put[colOf_(t, k)] = cell_(set[k]);
   });
   // one write for the whole span of changed cells; the cells in between keep their value or formula
   var cols = Object.keys(put).map(Number);
   if (cols.length) {
     var c0 = Math.min.apply(null, cols), n = Math.max.apply(null, cols) - c0 + 1;
-    var r = sh.getRange(row, c0 + 1, 1, n), vals = r.getValues()[0], forms = r.getFormulas()[0];
-    r.setValues([vals.map(function (v, i) { return (c0 + i) in put ? put[c0 + i] : (forms[i] || v); })]);
+    var r = t.sh.getRange(row, c0 + 1, 1, n), vals = r.getValues()[0], forms = r.getFormulas()[0];
+    r.setValues([vals.map(function (v, i) { return (c0 + i) in put ? put[c0 + i] : (forms[i] || cell_(v)); })]);
   }
-  return { row: row };
+  return { row: row, cur: current_(t, row) };
+}
+
+/**
+ * add_row: { sheet, set: { 'Задача': …, 'ID': … }, create: header of a sheet that may not exist yet }.
+ * A repeated request (the answer was lost on the way) finds the ID in the sheet and adds nothing.
+ */
+function addRow_(ss, input) {
+  var name = input.sheet || 'Задачи', set = input.set || {}, t = table_(ss, name);
+  if (input.create && (!t || !t.grid.length)) {
+    var ns = t ? t.sh : ss.insertSheet(name);
+    ns.getRange(1, 1, 1, input.create.length).setValues([input.create]);
+    t = { sh: ns, grid: [input.create.slice()], hi: 0, head: input.create.slice() };
+  }
+  if (!t) throw new Error('Нет листа ' + name);
+  if (t.hi < 0) return { error: 'parse_error' };
+  if (str_(set[ID_])) {
+    var there = find_(t, { 'ID': set[ID_] });
+    if (there > 0) return { row: there, existed: true, cur: asObject_(t.head, t.grid[there - 1]) };
+  }
+  Object.keys(set).forEach(function (k) { if (str_(set[k]) !== '') colOf_(t, k); });
+  var line = t.head.map(function (h) { return cell_(set[h]); });
+  t.sh.appendRow(line);
+  var row = t.sh.getLastRow();
+  return { row: row, cur: current_(t, row) };
+}
+
+/** delete_row: { sheet, match, row: hint }. Returns { cur: the deleted row } or { gone: true } when its ID is not there any more. */
+function deleteRow_(ss, input) {
+  var t = table_(ss, input.sheet || 'Задачи');
+  if (!t) throw new Error('Нет листа ' + input.sheet);
+  var row = find_(t, input.match, input.row);
+  if (row < 0) return (input.match || {})[ID_] ? { gone: true } : { error: 'row_moved' };
+  var cur = asObject_(t.head, t.grid[row - 1]);
+  t.sh.deleteRow(row);
+  return { row: row, cur: cur };
+}
+
+/**
+ * archive: { rows: [match, …], date: 'ДД.ММ.ГГГГ' } — closed tasks move from «Задачи» to «Архив».
+ * A task that changed since the page showed it stays. If a run was cut off after copying,
+ * the next one finds the copy by ID and only deletes the row from «Задачи».
+ */
+function archive_(ss, input) {
+  var stampCol = 'В архиве', t = table_(ss, 'Задачи');
+  if (!t || t.hi < 0) return { error: 'parse_error' };
+  var pick = [];
+  (input.rows || []).forEach(function (m) {
+    var free = t.grid.map(function (r, i) { return pick.indexOf(i + 1) < 0 ? r : null; });
+    var row = find_({ grid: free, hi: t.hi, head: t.head }, m);
+    if (row > 0) pick.push(row);
+  });
+  var a = table_(ss, 'Архив');
+  if (!pick.length) return { moved: 0, sheetId: a ? a.sh.getSheetId() : null };
+  if (!a || !a.grid.length) {
+    var want = t.head.filter(String).concat(stampCol), ns = a ? a.sh : ss.insertSheet('Архив');
+    ns.getRange(1, 1, 1, want.length).setValues([want]);
+    a = { sh: ns, grid: [want], hi: 0, head: want.slice() };
+  }
+  if (a.hi < 0) throw new Error('На листе «Архив» нет заголовка «Задача»');
+  t.head.concat(stampCol).forEach(function (h) { if (h) colOf_(a, h); });
+  pick.forEach(function (row) {
+    var o = asObject_(t.head, t.grid[row - 1]);
+    var copied = o[ID_] && a.grid.some(function (r, i) {
+      if (i <= a.hi) return false;
+      var x = asObject_(a.head, r);
+      return Object.keys(o).every(function (k) { return equal_(x[k], o[k]); });
+    });
+    if (copied) return;
+    o[stampCol] = input.date || '';
+    a.sh.appendRow(a.head.map(function (h) { return cell_(o[h]); }));
+  });
+  SpreadsheetApp.flush(); // the copies are in the sheet before anything is deleted
+  pick.sort(function (x, y) { return y - x; }).forEach(function (row) { t.sh.deleteRow(row); });
+  return { moved: pick.length, sheetId: a.sh.getSheetId() };
+}
+
+/** fill_ids: a number for every task without one, and a new one for a copied row that repeats an ID. Other cells are not touched. */
+function fillIds_(ss) {
+  var t = table_(ss, 'Задачи');
+  if (!t || t.hi < 0) return { error: 'parse_error' };
+  var had = t.head.slice(), c = colOf_(t, ID_), seen = {}, n = 0;
+  for (var i = t.hi + 1; i < t.grid.length; i++) {
+    var id = str_(t.grid[i][c]);
+    var filled = had.some(function (h, k) { return h && h !== ID_ && str_(t.grid[i][k]) !== ''; });
+    if (id && !seen[id]) { seen[id] = 1; continue; }
+    if (!filled) continue;
+    id = 't' + Date.now().toString(36) + Utilities.getUuid().replace(/-/g, '').slice(0, 6);
+    seen[id] = 1; n++;
+    t.sh.getRange(i + 1, c + 1).setValue(id);
+  }
+  return { filled: n };
 }
 
 /** Text stays text: dates like 26.11.2026 and hours like 1,5 are written as the page sends them. */
@@ -271,14 +427,15 @@ function pushText_(input) {
   if (!me) return { error: 'forbidden' };
   if (me.t) {
     me.t = 0; saveSubs_(subs);
+    if (me.l === 'en') return { title: 'Reminders are on', body: 'Every morning about ' + PUSH_HOUR + ':00 you will see the tasks due today and the overdue ones here.' };
     return { title: 'Напоминания включены', body: 'Каждое утро около ' + PUSH_HOUR + ':00 здесь будут задачи на сегодня и просроченные.' };
   }
-  var sum = summary_();
-  if (!sum.count) return { title: 'Планировщик задач', body: 'На сегодня задач нет.' };
+  var sum = summary_(), en = me.l === 'en';
+  if (!sum.count) return en ? { title: 'Task planner', body: 'No tasks for today.' } : { title: 'Планировщик задач', body: 'На сегодня задач нет.' };
   var head = [];
-  if (sum.today) head.push('Сегодня: ' + sum.today);
-  if (sum.late) head.push('Просрочено: ' + sum.late);
-  return { title: head.join(' · '), body: sum.titles.slice(0, 4).map(function (t) { return '• ' + t; }).join('\n') + (sum.count > 4 ? '\n и ещё ' + (sum.count - 4) : '') };
+  if (sum.today) head.push((en ? 'Today: ' : 'Сегодня: ') + sum.today);
+  if (sum.late) head.push((en ? 'Overdue: ' : 'Просрочено: ') + sum.late);
+  return { title: head.join(' · '), body: sum.titles.slice(0, 4).map(function (t) { return '• ' + t; }).join('\n') + (sum.count > 4 ? (en ? '\n and ' + (sum.count - 4) + ' more' : '\n и ещё ' + (sum.count - 4)) : '') };
 }
 
 /** Незакрытые задачи со сроком сегодня или раньше (просроченные первыми). */
