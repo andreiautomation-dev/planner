@@ -1,7 +1,7 @@
 // Offline shell for «Планировщик задач». Page files: network first (updates arrive at once), the saved copy when the site
 // is offline, answers with an error or does not answer.
 // Fonts: cache first. Requests to Google Apps Script are never cached.
-const CACHE = "planner-shell-v57";
+const CACHE = "planner-shell-v58";
 const PUSH = "planner-push"; // reminder settings of this phone: script address and its reminder secret
 const SHELL = ["./", "./index.html", "./styles.css", "./app.js", "./notes.js", "./adapter.js", "./i18n.js", "./report.js", "./vendor/jspdf.umd.min.js", "./vendor/jspdf.plugin.autotable.min.js", "./vendor/Roboto-Regular.ttf", "./vendor/Roboto-Bold.ttf", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
 // «reload»: the files of a new version come from the server, not from the browser's 10-minute copy
@@ -49,6 +49,7 @@ self.addEventListener("push", (e) => {
       const r = await (await caches.open(PUSH)).match("./push-config");
       if (r) {
         const cfg = await r.json();
+        if (cfg.lang === "en") n = { title: "Task planner", body: "Open to see the tasks for today." };
         const j = await (await fetch(cfg.url, { method: "POST", redirect: "follow", body: JSON.stringify({ tool: "push_text", input: { secret: cfg.secret } }) })).json();
         if (j && j.payload && j.payload.title) n = j.payload;
       }
