@@ -51,6 +51,19 @@ test.describe("напоминания", () => {
     expect(sheet.push).toBeUndefined();
   });
 
+  test("24: служба уведомлений отклонила пробное: напоминания не включаются", async ({ page, app, sheet }) => {
+    sheet.pushCode = 403;
+    await page.addInitScript(fakePush);
+    await app.open();
+    await page.click("#moreBtn");
+    await page.click("#pushItem");
+    await expect(app.toast()).toContainText("не включены");
+    await expect(app.toast()).toContainText("403");
+    expect(sheet.pushOff).toBeTruthy();
+    await page.click("#moreBtn");
+    await expect(page.locator("#pushTxt")).toHaveText("выкл.");
+  });
+
   test("уведомления запрещены: напоминания не включаются", async ({ page, app, sheet }) => {
     await page.addInitScript(() => { window.__answer = "denied"; });
     await page.addInitScript(fakePush);

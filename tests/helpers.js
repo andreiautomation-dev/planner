@@ -66,7 +66,7 @@ class FakeSheet {
     switch (tool) {
       case "ping": return this.version ? { title: "Планировщик задач", version: this.version } : { title: "Планировщик задач" };
       case "push_key": if (this.oldScript) throw new Error("Неизвестная операция: push_key"); return { key: "BPm0dA3SqvMm7Ds2Jg0ZHtwD7HUYmbkjVE_39GzLjL5vKGHmMSs6LyGfKpWdw0dZ-ZTyobCCMZ7bOfAMJaVgSkQ" };
-      case "push_on": this.push = input; return { on: true, phones: 1, sent: 201, hour: 8 };
+      case "push_on": this.push = input; return { on: true, phones: 1, sent: this.pushCode || 201, hour: 8 };
       case "push_off": this.pushOff = input; return { on: false, phones: 0 };
     }
     if (this.oldScript && NEW_OPS.includes(tool)) throw new Error("Неизвестная операция: " + tool);
@@ -93,6 +93,8 @@ const test = base.extend({
     await page.route(/script\.google\.com/, async (route) => {
       if (route.request().method() === "GET") return route.fulfill({ status: 200, contentType: "application/json", body: '{"ok":true}' });
       if (sheet.fail) return route.abort();
+      if (sheet.htmlError) return route.fulfill({ status: 200, contentType: "text/html", body: "<html>Ошибка Google</html>" });
+      if (sheet.hang) return; // connected, but no answer ever comes
       const q = JSON.parse(route.request().postData());
       if (sheet.delay) await new Promise((r) => setTimeout(r, sheet.delay));
       let body;

@@ -139,6 +139,7 @@
       return "Task «" + m[1] + "» was already changed on another device. In the sheet: " + f(m[2]) + ". Yours: " + f(m[3]) + "."; }],
     [/^Заметку «([\s\S]*)» изменили на другом устройстве\. Сохранены обе версии, ваша: «([\s\S]*)»\.$/, function (m) { return "Note «" + m[1] + "» was changed on another device. Both versions are saved, yours: «" + m[2] + "»."; }],
     [/^«([\s\S]*)»\. ((?:Не удалось сохранить|Скрипт таблицы|Строка в таблице)[\s\S]*)$/, function (m) { return "«" + m[1] + "». " + tr(m[2]); }],
+    [/^Напоминания не включены: служба уведомлений отклонила пробное сообщение \(код (\d+)\)\.$/, function (m) { return "Reminders are not on: the push service refused the test message (code " + m[1] + ")."; }],
     [/^Подробности: ([\s\S]*)$/, function (m) { return "Details: " + m[1]; }],
     [/^Копировать задачу на завтра: ([\s\S]*)$/, function (m) { return "Copy task to tomorrow: " + m[1]; }],
     [/^Перенести задачу на завтра: ([\s\S]*)$/, function (m) { return "Move task to tomorrow: " + m[1]; }],
