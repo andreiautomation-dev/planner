@@ -533,6 +533,13 @@ header.appbar .sub .upd { white-space: nowrap; }
   .det-acts { gap: 3px; }
   .det-acts .dbtn { padding: 2px 2px; font-size: 0.66rem; }
 }
+/* not in the sheet yet: a mark and its own buttons, seen without opening the task */
+.unsv { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; font-size: 0.75rem; font-weight: 600; color: var(--f-late); }
+.unsv > span { flex: 1 1 auto; min-width: 0; }
+.unsv .dbtn { font-size: 0.75rem; min-height: 32px; padding: 2px 10px; }
+.list .task.unsaved, .note-card.unsaved { border-style: dashed; border-color: var(--f-late); }
+.note-unsv { margin-top: -4px; padding: 0 4px; }
+.notice.ask p { overflow-wrap: anywhere; }
 /* saving: the row keeps its look; a small pulsing dot after the title shows the write is on its way */
 .task.saving { opacity: 1; }
 .task.saving .title::after { content: ""; display: inline-block; width: 6px; height: 6px; margin-left: 6px; border-radius: 50%; background: var(--primary); vertical-align: middle; animation: savedot 1s ease-in-out infinite; }

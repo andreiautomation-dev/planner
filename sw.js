@@ -1,6 +1,6 @@
 // Offline shell for «Планировщик задач». Page files: network first (updates arrive at once), cache when offline.
 // Fonts: cache first. Requests to Google Apps Script are never cached.
-const CACHE = "planner-shell-v55";
+const CACHE = "planner-shell-v56";
 const PUSH = "planner-push"; // reminder settings of this phone: script address and its reminder secret
 const SHELL = ["./", "./index.html", "./styles.css", "./app.js", "./notes.js", "./adapter.js", "./i18n.js", "./report.js", "./vendor/jspdf.umd.min.js", "./vendor/jspdf.plugin.autotable.min.js", "./vendor/Roboto-Regular.ttf", "./vendor/Roboto-Bold.ttf", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });

@@ -2,7 +2,7 @@
 // Shares top-level names with the other page scripts (classic scripts, loaded in order: app.js, then notes.js).
 
 // ---------- notes: own sheet «Заметки» (Заголовок, Текст, Изменено, ID), a tab next to «Задачи» ----------
-const NOTES = "Заметки", NTAB = "'Заметки'", NHEAD = ["Заголовок", "Текст", "Изменено", "ID", "Закреплено"];
+const NOTES = "Заметки", NTAB = "'Заметки'", COPY = " (копия)", NHEAD = ["Заголовок", "Текст", "Изменено", "ID", "Закреплено"];
 // a list line is «[ ] item» or «[x] item»; such lines stay readable in the sheet
 const ITEM = /^\s*\[( |x|X|х|Х)\]\s?(.*)$/;
 const isList = (text) => String(text || "").split("\n").some((l) => ITEM.test(l));
@@ -10,8 +10,20 @@ const countItems = (text) => { let n = 0, on = 0; for (const l of String(text ||
 const notes = { list: null, loading: false, open: null, q: "", offline: false, ro: false };
 // offline copy of the notes, like the one of the tasks: without a connection they can still be read
 const NCACHE = "planner.notes.v1";
-const saveNotesCache = () => { try { localStorage.setItem(NCACHE, JSON.stringify({ at: Date.now(), list: notes.list.map((x) => ({ title: x.title, text: x.text, at: x.at, id: x.id, pin: !!x.pin })) })); } catch (e) {} };
-try { const c = JSON.parse(localStorage.getItem(NCACHE) || "null"); if (c && Array.isArray(c.list)) { notes.list = c.list; notes.offline = true; } } catch (e) {}
+const saveNotesCache = () => { try { localStorage.setItem(NCACHE, JSON.stringify({ at: Date.now(), list: notes.list.filter((x) => x.sv).map((x) => ({ title: x.sv.title, text: x.sv.text, at: x.at, id: x.id, pin: x.sv.pin })) })); } catch (e) {} };
+try { const c = JSON.parse(localStorage.getItem(NCACHE) || "null"); if (c && Array.isArray(c.list)) { notes.list = c.list.map(asSaved); notes.offline = true; } } catch (e) {}
+// Text that is not in the sheet yet. It is kept in this browser from the moment of saving until the sheet confirms,
+// so a lost connection or an app closed by the phone does not lose it. In the list such a note says «не записано».
+// x.sv is what the sheet held when this note was last read (null: it was never written)
+const NOUT = "planner.notes.outbox.v1";
+let nout = [];
+try { const o = JSON.parse(localStorage.getItem(NOUT) || "[]"); if (Array.isArray(o)) nout = o.filter((x) => x && x.id); } catch (e) {}
+const saveNout = () => { try { localStorage.setItem(NOUT, JSON.stringify(nout)); } catch (e) {} };
+const dropNout = (id) => { nout = nout.filter((x) => x.id !== id); saveNout(); };
+const keepNout = (x) => { nout = nout.filter((o) => o.id !== x.id).concat({ id: x.id, title: x.title, text: x.text, pin: !!x.pin, at: x.at, sv: x.sv }); saveNout(); };
+function asSaved(x) { x.sv = { title: x.title, text: x.text, pin: !!x.pin }; return x; }
+const sameNote = (a, b) => a && b && a.title === b.title && a.text === b.text && !!a.pin === !!b.pin;
+if (nout.length) { notes.list = mergeNotes(notes.list || []); notes.offline = true; }
 const stampNow = () => { const d = new Date(); return isoToRu(ruToIso(d)) + " " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); };
 let tab = "tasks";
 try { if (localStorage.getItem("planner.tab") === "notes") tab = "notes"; } catch (e) {}
@@ -33,15 +45,46 @@ async function readNotes() {
   const rows = (p && p.values) || [];
   const head = (rows[0] || []).map(cellStr), ix = (c) => head.indexOf(c);
   const list = rows.slice(1).map((r, i) => ({ row: i + 2, title: cellStr(r[ix("Заголовок")]), text: String(r[ix("Текст")] == null ? "" : r[ix("Текст")]), at: cellStr(r[ix("Изменено")]), id: cellStr(r[ix("ID")]), pin: ix("Закреплено") >= 0 && !!cellStr(r[ix("Закреплено")]) }))
-    .filter((n) => n.title || n.text);
+    .filter((n) => n.title || n.text).map(asSaved);
   return { rows, head, list };
 }
-async function loadNotes() {
+// The list just read plus what is not written yet. Notes keep their objects, so an open editor stays tied to its note;
+// a note being edited keeps the version it was opened with, otherwise a change from another device could not be noticed.
+function mergeNotes(fresh) {
+  const old = new Map((notes.list || []).map((x) => [x.id, x]));
+  const out = new Map(nout.map((o) => [o.id, o]));
+  const list = fresh.map((f) => {
+    const x = old.get(f.id), o = out.get(f.id);
+    out.delete(f.id);
+    if (o && sameNote(o, f)) dropNout(f.id); // it did reach the sheet
+    else if (o) return Object.assign(x || { id: f.id }, { title: o.title, text: o.text, pin: o.pin, at: o.at, sv: o.sv || f.sv, unsaved: true });
+    if (!x) return f;
+    if (x === notes.open && !$("noteEd").hidden) {
+      if (editorDirty()) return x;
+      Object.assign(x, f, { unsaved: false }); fillEditor(x);
+      return x;
+    }
+    return Object.assign(x, f, { unsaved: false });
+  });
+  out.forEach((o) => { list.push(Object.assign(old.get(o.id) || { id: o.id }, o, { unsaved: true })); });
+  return list;
+}
+async function loadNotes(quiet) {
   if (!mcp) { renderNotes(); return; }
-  notes.loading = true; renderNotes();
-  try { notes.list = (await readNotes()).list; notes.offline = false; }
-  catch (err) { notes.offline = !!notes.list; notice("warn", notes.list ? "Не удалось обновить заметки: показана сохранённая копия." : "Не удалось загрузить заметки. Попробуйте ещё раз.", { label: "Повторить", run: loadNotes }); }
-  finally { notes.loading = false; renderNotes(); }
+  if (notes.loading) return;
+  if (state.writes) { notes.wanted = true; return; } // runs when the writes end
+  const seq = state.wseq;
+  notes.loading = true; if (!quiet) renderNotes();
+  try {
+    const list = (await readNotes()).list;
+    if (state.wseq !== seq) { notes.wanted = true; return; } // something was written meanwhile
+    notes.list = mergeNotes(list); notes.offline = false;
+  }
+  catch (err) { notes.offline = !!notes.list; notice("warn", notes.list ? "Не удалось обновить заметки: показана сохранённая копия." : "Не удалось загрузить заметки. Попробуйте ещё раз.", { label: "Повторить", run: () => loadNotes() }); }
+  finally {
+    notes.loading = false; renderNotes();
+    if (notes.wanted && !state.writes) { notes.wanted = false; loadNotes(true); }
+  }
 }
 function renderNotes() {
   if (notes.list && !notes.offline && !notes.loading) saveNotesCache();
@@ -56,7 +99,7 @@ function renderNotes() {
   if (((notes.offline && !notes.loading) || state.offline || !mcp)) { const o = document.createElement("p"); o.className = "notes-off"; o.textContent = "Нет связи с таблицей: показана сохранённая копия, заметки можно только читать."; box.append(o); }
   if (!shown.length) { const e = document.createElement("div"); e.className = "empty"; e.textContent = q ? "Ничего не найдено." : "Заметок пока нет. Нажмите «+», чтобы написать первую."; box.append(e); return; }
   for (const x of shown) {
-    const c = document.createElement("button"); c.type = "button"; c.className = "note-card" + (x.saving ? " saving" : "") + (x.pin ? " pinned" : "");
+    const c = document.createElement("button"); c.type = "button"; c.className = "note-card" + (x.saving ? " saving" : "") + (x.unsaved ? " unsaved" : "") + (x.pin ? " pinned" : "");
     const list = isList(x.text), lines = x.text.split("\n");
     const plain = (l) => { const m = l.match(ITEM); return m ? m[2] : l; };
     const hd = document.createElement("span"); hd.className = "nc-head";
@@ -72,6 +115,14 @@ function renderNotes() {
     c.append(hd); if (b.textContent.trim()) c.append(b); c.append(d);
     c.addEventListener("click", () => openNote(x));
     box.append(c);
+    if (x.unsaved && !x.saving) {
+      const u = document.createElement("div"); u.className = "unsv note-unsv";
+      const m = document.createElement("span"); m.textContent = "не записано"; u.append(m);
+      const btn = (txt, fn) => { const b2 = document.createElement("button"); b2.type = "button"; b2.className = "dbtn"; b2.textContent = txt; b2.addEventListener("click", fn); u.append(b2); };
+      btn("Повторить", () => { if (!mcp || state.offline || notes.offline) { toast("Нет связи с таблицей. Нажмите «Обновить», когда связь появится."); return; } pushNote(x); });
+      btn("Удалить", () => deleteNote(x));
+      box.append(u);
+    }
   }
 }
 $("noteQ").addEventListener("input", (e) => { notes.q = e.target.value; renderNotes(); });
@@ -94,30 +145,22 @@ function openNote(x) {
   if ($("noteEd").hidden) pushLayer("note", () => commitNote(true));
   $("noteEd").hidden = false; document.body.classList.add("modal");
   if (!x) setTimeout(() => { try { $("neTitle").focus({ preventScroll: true }); } catch (e) {} }, 60);
+  else if (!ro) loadNotes(true); // it may have been changed on another device: an untouched editor shows the new text
 }
+function fillEditor(x) {
+  $("neTitle").value = x.title; $("neText").value = x.text; $("neDate").textContent = x.at || "";
+  setPin(!!x.pin); setListMode(listMode ? isList(x.text) || !x.text : isList(x.text));
+}
+const editorNow = () => ({ title: capFirst($("neTitle").value.trim()), text: $("neText").value.replace(/\s+$/, ""), pin: edPin });
+const editorDirty = () => {
+  const x = notes.open;
+  return !x || $("neItem").value.trim() !== "" || !!document.querySelector(".ni.editing") || micRec !== null
+    || $("neTitle").value !== x.title || $("neText").value.replace(/\s+$/, "") !== x.text.replace(/\s+$/, "") || edPin !== !!x.pin;
+};
 function closeNote() { stopMic(); dropLayer("note"); $("noteEd").hidden = true; document.body.classList.remove("modal"); notes.open = null; }
 // «Назад» keeps what was changed, the same as «Сохранить»: ticks in a shopping list must not be lost
 $("neBack").addEventListener("click", () => commitNote(true));
 $("noteEd").addEventListener("keydown", (e) => { if (e.key === "Escape") commitNote(true); });
-
-// the sheet is made on the first note: header row, then rows below it
-async function ensureNotesSheet() {
-  const r = await readNotes();
-  if (r.rows.length && r.head.includes("ID")) {
-    if (!r.head.includes("Закреплено")) { await call(SHEETS, "update_values", { spreadsheetId: FILE_ID, range: NTAB + "!E1", values: [["Закреплено"]] }); r.head[4] = "Закреплено"; }
-    return r;
-  }
-  await call(SHEETS, "update_spreadsheet", { spreadsheetId: FILE_ID, requests: [{ addSheet: { properties: { title: NOTES } } }] });
-  await call(SHEETS, "update_values", { spreadsheetId: FILE_ID, range: NTAB + "!A1", values: [NHEAD] });
-  return { rows: [NHEAD], head: NHEAD.slice(), list: [] };
-}
-async function locateNote(id) {
-  const r = await ensureNotesSheet();
-  const k = r.rows.findIndex((row, i) => i > 0 && cellStr(row[r.head.indexOf("ID")]) === id);
-  if (k < 0) throw { code: "row_moved" };
-  return { row: k + 1, r };
-}
-const noteLine = (x) => [x.title, x.text, x.at, x.id, x.pin ? "да" : ""];
 
 // ---------- list mode: «[ ] item» lines as rows with a tick box ----------
 let listMode = false, edPin = false;
@@ -213,69 +256,100 @@ $("neClear").addEventListener("click", () => {
 // save what is in the editor; with close it also leaves the editor
 function commitNote(close) {
   if (notes.ro) { if (close) closeNote(); return; } // read-only copy: nothing to save
-  const title = capFirst($("neTitle").value.trim()), text = $("neText").value.replace(/\s+$/, ""), pin = edPin;
+  const { title, text, pin } = editorNow();
   const x = notes.open;
   if (!title && !text.trim()) {
+    if (!close) return; // the app goes to the background with an empty editor
     if (!x && close) { closeNote(); return; } // an empty new note: nothing to keep
     $("neErr").textContent = "Заметка пустая: напишите заголовок или текст."; $("neErr").hidden = false; return;
   }
   if (close) closeNote();
-  if (x) { if (x.title === title && x.text === text && !!x.pin === pin) return; saveNote(x, { title, text, pin }); }
-  else {
-    const nx = Object.assign({ id: "n" + Date.now(), at: stampNow(), saving: true }, { title, text, pin });
-    if (!close) { notes.open = nx; $("neDel").hidden = false; }
-    nx.__p = addNote({ title, text, pin }, nx);
-  }
+  if (x) { if (!editorSame(x, { title, text, pin })) { Object.assign(x, { title, text, pin, at: stampNow() }); pushNote(x); } return; }
+  const nx = { id: "n" + Date.now(), at: stampNow(), title, text, pin, sv: null };
+  notes.list = (notes.list || []).concat(nx);
+  if (!close) { notes.open = nx; $("neDel").hidden = false; }
+  pushNote(nx);
 }
+const editorSame = (x, v) => x.title === v.title && x.text.replace(/\s+$/, "") === v.text && !!x.pin === v.pin;
 $("noteEd").addEventListener("submit", (e) => { e.preventDefault(); commitNote(true); });
 // the phone may close the app in the background: keep the ticks made so far
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden" && notes.open && !$("noteEd").hidden) commitNote(false); });
-async function addNote(fields, x) {
-  x = x || Object.assign({ id: "n" + Date.now(), at: stampNow(), saving: true }, fields);
-  notes.list = (notes.list || []).concat(x); state.writes++; renderNotes();
-  try {
-    await ensureNotesSheet();
-    await call(SHEETS, "append_values", { spreadsheetId: FILE_ID, range: NTAB + "!A1", values: [noteLine(x)] });
-    x.saving = false; toast("Заметка сохранена");
-  } catch (err) {
-    notes.list = notes.list.filter((n) => n !== x);
-    actionError(err || {}, false, () => addNote(fields));
-  } finally { state.writes--; renderNotes(); }
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden" && !$("noteEd").hidden) commitNote(false); });
+
+// Write a note to the sheet: a new one as a new row, a known one only in the fields that changed.
+// If the same field was changed on another device, both versions stay: theirs in the note, ours in a copy.
+const nFields = (v) => ({ "Заголовок": v.title, "Текст": v.text, "Закреплено": v.pin ? "да" : "" });
+function applyNote(x, cur) {
+  Object.assign(x, { title: cellStr(cur["Заголовок"]), text: cur["Текст"] || "", at: cur["Изменено"] || "", pin: !!cur["Закреплено"] });
 }
-async function saveNote(x, fields) {
-  if (x.__p) { try { await x.__p; } catch (e) {} delete x.__p; } // the note is still being added
-  const orig = { title: x.title, text: x.text, at: x.at, pin: x.pin };
-  Object.assign(x, fields, { at: stampNow(), saving: true }); state.writes++; renderNotes();
+async function pushNote(x) {
+  keepNout(x);
+  if (!notes.list.includes(x)) notes.list = notes.list.filter((n) => n.id !== x.id).concat(x); // the list was re-read meanwhile
+  if (x.saving) { x.again = true; return; } // changed while the previous version is on its way: goes right after it
+  dropAsk("n:" + x.id);
+  x.saving = true; x.unsaved = false; beginWrite(); renderNotes();
+  const sent = { title: x.title, text: x.text, pin: !!x.pin, at: x.at };
+  const addNew = () => script("add_row", { sheet: NOTES, create: NHEAD, set: Object.assign(nFields(sent), { "Изменено": sent.at, "ID": x.id }) });
   try {
-    const { row } = await locateNote(x.id);
-    await call(SHEETS, "update_values", { spreadsheetId: FILE_ID, range: NTAB + "!A" + row + ":E" + row, values: [noteLine(x)] });
-    x.saving = false; toast("Заметка сохранена");
+    let r;
+    if (x.sv) {
+      const now = nFields(sent), old = nFields(x.sv), set = {}, was = {};
+      for (const k of Object.keys(now)) if (now[k] !== old[k]) { set[k] = now[k]; was[k] = old[k]; }
+      set["Изменено"] = sent.at;
+      try { r = await script("save_row", { sheet: NOTES, match: { "ID": x.id }, row: x.row || 0, set, was }); }
+      catch (e) { if (!e || e.code !== "row_moved") throw e; r = await addNew(); } // deleted elsewhere: the text is kept
+    } else {
+      r = await addNew();
+      // an earlier version of this note had reached the sheet, only its answer was lost
+      const got = r.existed && { title: cellStr(r.cur["Заголовок"]), text: r.cur["Текст"] || "", pin: !!r.cur["Закреплено"] };
+      if (got && !sameNote(got, sent)) r = await script("save_row", { sheet: NOTES, match: { "ID": x.id }, set: Object.assign(nFields(sent), { "Изменено": sent.at }) });
+    }
+    x.row = r.row; x.sv = sent;
+    if (!x.again) {
+      const editing = notes.open === x && !$("noteEd").hidden;
+      const untouched = !editing || !editorDirty();
+      if (r.cur && untouched) { applyNote(x, r.cur); asSaved(x); if (editing) fillEditor(x); }
+      dropNout(x.id);
+    } else keepNout(x);
+    toast("Заметка сохранена");
   } catch (err) {
-    Object.assign(x, orig); x.saving = false;
-    actionError(err || {}, false, () => saveNote(x, fields));
-  } finally { state.writes--; renderNotes(); }
+    if (err && err.code === "conflict") keepBoth(x, err.cur);
+    else {
+      x.unsaved = true;
+      if (err && err.code === "network") toast("Нет связи: заметка осталась в списке с пометкой «не записано»");
+      else actionError(err || {}, { key: "n:" + x.id, name: x.title });
+    }
+  } finally {
+    const again = x.again && !x.unsaved; x.again = false; x.saving = false;
+    endWrite(); renderNotes();
+    if (again) pushNote(x);
+  }
 }
-let notesGid = null;
+function keepBoth(x, cur) {
+  const copy = { id: "n" + Date.now(), title: (x.title || x.text.split("\n")[0].replace(ITEM, "$2").slice(0, 60)) + COPY, text: x.text, pin: false, at: stampNow(), sv: null };
+  dropNout(x.id); x.again = false;
+  applyNote(x, cur); asSaved(x);
+  notes.list = notes.list.concat(copy);
+  if (notes.open === x && !$("noteEd").hidden) { notes.open = copy; $("neTitle").value = copy.title; setPin(false); } // the editor holds our version
+  ask("n:" + x.id, "warn", "Заметку «" + (x.title || "Без заголовка") + "» изменили на другом устройстве. Сохранены обе версии, ваша: «" + copy.title + "».", [{ label: "Закрыть" }]);
+  pushNote(copy);
+}
 $("neDel").addEventListener("click", () => { const x = notes.open; closeNote(); if (x) deleteNote(x); });
 async function deleteNote(x) {
-  x.saving = true; state.writes++; renderNotes();
+  if (x.saving) return;
+  dropAsk("n:" + x.id);
+  const back = { title: x.title, text: x.text, pin: !!x.pin, at: x.at };
+  const undo = () => { const y = Object.assign({ id: x.id, sv: null }, back); notes.list = notes.list.filter((n) => n.id !== x.id).concat(y); pushNote(y); };
+  if (!x.sv) { // never written: nothing to delete in the sheet
+    dropNout(x.id); notes.list = notes.list.filter((n) => n !== x); renderNotes(); toast("Заметка удалена", undo); return;
+  }
+  x.saving = true; beginWrite(); renderNotes();
   try {
-    const { row } = await locateNote(x.id);
-    if (notesGid === null) {
-      const p = payloadOf(await call(SHEETS, "get_spreadsheet", { spreadsheetId: FILE_ID, fields: ["sheets.properties.sheetId", "sheets.properties.title"] }));
-      const s0 = ((p && (p.sheets || (p.content && p.content.sheets))) || []).find((s1) => s1.properties && s1.properties.title === NOTES);
-      notesGid = s0 ? s0.properties.sheetId : null;
-    }
-    if (notesGid === null) throw { code: "parse_error" };
-    await call(SHEETS, "update_spreadsheet", { spreadsheetId: FILE_ID, requests: [{ deleteDimension: { range: { sheetId: notesGid, dimension: "ROWS", startIndex: row - 1, endIndex: row } } }] });
+    await script("delete_row", { sheet: NOTES, match: { "ID": x.id }, row: x.row || 0 });
+    dropNout(x.id);
     notes.list = notes.list.filter((n) => n !== x);
-    toast("Заметка удалена", async () => {
-      x.saving = false; notes.list = notes.list.concat(x); renderNotes();
-      try { await call(SHEETS, "append_values", { spreadsheetId: FILE_ID, range: NTAB + "!A1", values: [noteLine(x)] }); toast("Заметка возвращена"); }
-      catch (e) { notes.list = notes.list.filter((n) => n !== x); actionError(e || {}); renderNotes(); }
-    });
+    toast("Заметка удалена", undo);
   } catch (err) {
-    actionError(err || {}, false, () => deleteNote(x));
-  } finally { x.saving = false; state.writes--; renderNotes(); }
+    actionError(err || {}, { key: "n:" + x.id, name: x.title, retry: () => deleteNote(x) });
+  } finally { x.saving = false; endWrite(); renderNotes(); }
 }
 setupMic("neTitle"); setupMic("neText"); setupMic("neItem");
