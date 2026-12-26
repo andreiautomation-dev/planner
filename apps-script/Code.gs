@@ -12,8 +12,8 @@
  * Ключ: функция setup → «Выполнить», ключ в журнале. Адрес: Управление развертываниями → URL веб-приложения.
  */
 
-/** Номер версии скрипта: приложение показывает его в меню «⋮» («скрипт 5»). Увеличивать при каждой правке. */
-var SCRIPT_VERSION = 5;
+/** Номер версии скрипта: приложение показывает его в меню «⋮» («скрипт 6»). Увеличивать при каждой правке. */
+var SCRIPT_VERSION = 6;
 
 function setup() {
   var props = PropertiesService.getScriptProperties();
@@ -327,9 +327,13 @@ function archive_(ss, input) {
   return { moved: pick.length, sheetId: a.sh.getSheetId() };
 }
 
-/** fill_ids: a number for every task without one, and a new one for a copied row that repeats an ID. Other cells are not touched. */
-function fillIds_(ss) {
-  var t = table_(ss, 'Задачи');
+/**
+ * fill_ids: { sheet: 'Задачи' | 'Заметки' } — a number for every row without one, and a new one for a copied row
+ * that repeats an ID. Other cells are not touched. A note written by hand in the sheet gets its ID here too.
+ */
+function fillIds_(ss, input) {
+  var notes = (input || {}).sheet === 'Заметки', t = table_(ss, notes ? 'Заметки' : 'Задачи');
+  if (notes && !t) return { filled: 0 };
   if (!t || t.hi < 0) return { error: 'parse_error' };
   var had = t.head.slice(), c = colOf_(t, ID_), seen = {}, n = 0;
   for (var i = t.hi + 1; i < t.grid.length; i++) {
@@ -337,7 +341,7 @@ function fillIds_(ss) {
     var filled = had.some(function (h, k) { return h && h !== ID_ && str_(t.grid[i][k]) !== ''; });
     if (id && !seen[id]) { seen[id] = 1; continue; }
     if (!filled) continue;
-    id = 't' + Date.now().toString(36) + Utilities.getUuid().replace(/-/g, '').slice(0, 6);
+    id = (notes ? 'n' : 't') + Date.now().toString(36) + Utilities.getUuid().replace(/-/g, '').slice(0, 6);
     seen[id] = 1; n++;
     t.sh.getRange(i + 1, c + 1).setValue(id);
   }
@@ -404,7 +408,12 @@ function morningPush() {
   var sum = summary_();
   if (!sum.count) return 'Задач на сегодня нет, уведомление не нужно';
   var subs = subs_(), keep = [];
-  subs.forEach(function (x) { var code = sendPush_(x.e); if (code !== 404 && code !== 410) keep.push(x); });
+  // one phone that does not answer must not stop the others; it is tried again tomorrow
+  subs.forEach(function (x) {
+    var code = 0;
+    try { code = sendPush_(x.e); } catch (e) { code = 0; }
+    if (code !== 404 && code !== 410) keep.push(x);
+  });
   if (keep.length !== subs.length) saveSubs_(keep);
   return 'Отправлено: ' + keep.length;
 }
@@ -440,15 +449,16 @@ function pushText_(input) {
 
 /** Незакрытые задачи со сроком сегодня или раньше (просроченные первыми). */
 function summary_() {
-  var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Задачи');
+  var t = table_(SpreadsheetApp.getActiveSpreadsheet(), 'Задачи');
   var out = { today: 0, late: 0, count: 0, titles: [] };
-  if (!sh || sh.getLastRow() < 2) return out;
-  var v = sh.getDataRange().getDisplayValues(), h = v[0].map(function (x) { return String(x).trim(); });
+  // the header is found the same way as for saving: it may stand below a title or empty rows
+  if (!t || t.hi < 0) return out;
+  var v = t.grid, h = t.head;
   var cT = h.indexOf('Задача'), cD = h.indexOf('Срок'), cS = h.indexOf('Статус');
   if (cT < 0 || cD < 0) return out;
   var today = Number(Utilities.formatDate(new Date(), PUSH_TZ, 'yyyyMMdd'));
   var late = [], now = [];
-  for (var i = 1; i < v.length; i++) {
+  for (var i = t.hi + 1; i < v.length; i++) {
     var st = cS >= 0 ? String(v[i][cS]).trim() : '';
     if (st === 'Готово' || st === 'Не выполнено' || !String(v[i][cT]).trim()) continue;
     var d = dayNum_(v[i][cD]);
