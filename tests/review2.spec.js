@@ -153,6 +153,37 @@ test.describe("задачи", () => {
     await expect(page.locator(".task.unsaved")).toHaveCount(0);
   });
 
+  test("30: отмена без связи хранится как отмена: второго «Отменить» нет, после чтения пишется сама", async ({ page, app, sheet }) => {
+    sheet.sheets["Задачи"].push(row("Шкаф", "t1"));
+    await app.open();
+    sheet.loseAnswer = "save_row"; // «Готово» reached the sheet, only the answer was lost
+    await page.evaluate(() => setStatus(state.tasks[0], "Готово"));
+    await expect(page.locator(".task.unsaved")).toHaveCount(1);
+    sheet.fail = true;
+    await page.locator(".unsv button", { hasText: "Отменить" }).click();
+    await expect(page.locator(".unsv button", { hasText: "Повторить" })).toHaveCount(1);
+    await expect(page.locator(".unsv button", { hasText: "Отменить" })).toHaveCount(0);
+    expect(sheet.tasks()[0]["Статус"]).toBe("Готово");
+    sheet.fail = false;
+    await page.evaluate(() => load());
+    await expect.poll(() => sheet.tasks()[0]["Статус"]).toBe("В работе");
+    await expect(page.locator(".task.unsaved")).toHaveCount(0);
+  });
+
+  test("30: отмена, а то же поле изменили на другом устройстве: остаётся версия таблицы", async ({ page, app, sheet }) => {
+    sheet.sheets["Задачи"].push(row("Шкаф", "t1", { note: "старое" }));
+    await app.open();
+    sheet.fail = true;
+    await page.evaluate(() => writeTask(state.tasks[0], { "Заметка": "моё" }, { msg: "ок" }));
+    await expect(page.locator(".task.unsaved")).toHaveCount(1);
+    sheet.fail = false; sheet.sheets["Задачи"][1][5] = "с телефона";
+    await page.locator(".unsv button", { hasText: "Отменить" }).click();
+    await expect(app.toast()).toHaveText("Задачу уже изменили на другом устройстве: оставлено то, что в таблице");
+    await expect(page.locator(".notice.ask")).toHaveCount(0);
+    expect(sheet.tasks()[0]["Заметка"]).toBe("с телефона");
+    expect(await page.evaluate(() => state.tasks[0]["Заметка"])).toBe("с телефона");
+  });
+
   test("30: задачу удалили на другом устройстве: незаписанная правка показана текстом", async ({ page, app, sheet }) => {
     sheet.sheets["Задачи"].push(row("Шкаф", "t1"), row("Другая", "t2"));
     await app.open();

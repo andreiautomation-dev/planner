@@ -38,7 +38,7 @@
     "Нет связи с таблицей. Нажмите «Обновить», когда связь появится.": "No connection to the sheet. Tap «Refresh» when it is back.",
     "Нет связи с таблицей. Нажмите «Повторить», когда связь появится.": "No connection to the sheet. Tap «Retry» when it is back.",
     "Нет связи: изменение осталось в списке с пометкой «не записано»": "No connection: the change stays in the list marked «not saved»",
-    "Изменение отменено": "Change undone", "Изменение отменено, запишется при связи": "Change undone, it is written when the connection is back", "нет ответа от скрипта": "no answer from the script",
+    "Изменение отменено": "Change undone", "Задачу уже изменили на другом устройстве: оставлено то, что в таблице": "The task was already changed on another device: the sheet's version stays", "Изменение отменено, запишется при связи": "Change undone, it is written when the connection is back", "нет ответа от скрипта": "no answer from the script",
     "У этой заметки в таблице нет своего номера (ID): её можно только читать. Обновите скрипт таблицы.": "This note has no ID of its own in the sheet: it is read-only. Update the sheet's script.",
     "Скрипт таблицы старый: вставьте новый Code.gs и выпустите новую версию развёртывания.": "The sheet's script is old: paste the new Code.gs and release a new deployment version.",
     "Снять «Не выполнено»": "Unmark «Not done»", "Снять «Сделано»": "Unmark «Done»", "Высокий приоритет": "High priority",

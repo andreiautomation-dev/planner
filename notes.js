@@ -135,7 +135,9 @@ function renderNotes() {
       btn("Повторить", async () => {
         if (!mcp) return;
         // the connection may be back: read the sheet first, then write
-        if (state.offline || notes.offline) await Promise.all([state.offline ? load(true) : null, loadNotes(true)]);
+        const idle = () => new Promise((ok) => { const w = () => (notes.loading || state.loading ? setTimeout(w, 100) : ok()); w(); });
+        await idle(); // a reading already on its way decides first
+        if (state.offline || notes.offline) { await Promise.all([state.offline ? load(true) : null, loadNotes(true)]); await idle(); }
         if (state.offline || notes.offline) { toast("Нет связи с таблицей. Нажмите «Повторить», когда связь появится."); return; }
         const y = notes.list.find((n) => n.id === x.id) || x;
         if (y.unsaved && !y.saving) pushNote(y);

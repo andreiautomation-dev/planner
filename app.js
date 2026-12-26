@@ -437,7 +437,7 @@ function taskRow(t) {
     const m = document.createElement("span"); m.textContent = "не записано"; u.append(m);
     const btn = (txt, fn) => { const b = document.createElement("button"); b.type = "button"; b.className = "dbtn"; b.textContent = txt; b.addEventListener("click", fn); u.append(b); };
     if (inOutbox(t)) { btn("Повторить", () => retryNew(t)); btn("Удалить", () => forgetNew(t)); }
-    else { btn("Повторить", () => retryEdit(t)); btn("Отменить", () => forgetEdit(t)); }
+    else { btn("Повторить", () => retryEdit(t)); if (!(editOf(t) || {}).revert) btn("Отменить", () => forgetEdit(t)); }
     row.append(u);
   }
   row.append(det);
@@ -971,7 +971,7 @@ async function writeTask(t0, set, opt) {
   dropAsk(key);
   // kept in this browser until the sheet confirms: a lost connection or a closed app does not lose the change
   const prior = editOf(orig), before = Object.assign({}, orig, prior ? prior.back : {});
-  if (orig[ID_COL]) keepEdit(orig, set, was);
+  if (orig[ID_COL]) keepEdit(orig, set, was, opt.revert);
   Object.assign(t, set); t.saving = true; t.unsaved = false; beginWrite(); classify(t); render();
   try {
     const r = await script("save_row", { sheet: SHEET, match: matchOf(orig), row: t.row || 0, set, was });
@@ -987,7 +987,10 @@ async function writeTask(t0, set, opt) {
     }
     dropEdit(orig[ID_COL]);
     Object.assign(t, before);
-    if (err && err.code === "conflict") {
+    if (err && err.code === "conflict" && opt.revert) {
+      // undoing, while another device changed the same field: there is nothing to undo, the sheet's version stays
+      applyRow(t, err.cur); toast("Задачу уже изменили на другом устройстве: оставлено то, что в таблице");
+    } else if (err && err.code === "conflict") {
       applyRow(t, err.cur);
       const theirs = err.fields.map((f) => f + ": " + (cellStr(err.cur[f]) || "—")).join("; ");
       const mine = err.fields.map((f) => f + ": " + (set[f] || "—")).join("; ");
@@ -1200,6 +1203,9 @@ async function load(quiet) {
     const tasks = await fetchTasks();
     if (state.wseq !== seq) { state.loadWanted = true; return; } // something was written meanwhile: this copy is already old
     state.tasks = withOutbox(withEdits(tasks.map(classify), true));
+    // an undo made without a connection is written by itself now that the sheet answers
+    const undos = state.tasks.filter((t) => t.unsaved && (editOf(t) || {}).revert);
+    if (undos.length) setTimeout(() => undos.forEach((t) => { if (t.unsaved && !t.saving && !state.offline) retryEdit(t); }), 0);
     if (openTask && !state.tasks.includes(openTask)) {
       const o = openTask;
       openTask = state.tasks.find((t) => (o[ID_COL] ? t[ID_COL] === o[ID_COL] : t["Задача"] === o["Задача"] && t["Проект"] === o["Проект"] && t["Срок"] === o["Срок"])) || null;
@@ -1269,10 +1275,10 @@ let edits = [];
 try { const o = JSON.parse(localStorage.getItem(EDITS) || "[]"); if (Array.isArray(o)) edits = o.filter((x) => x && x.id && x.set); } catch (e) {}
 const saveEdits = () => { try { localStorage.setItem(EDITS, JSON.stringify(edits)); } catch (e) {} };
 const editOf = (t) => (t && t[ID_COL] ? edits.find((x) => x.id === t[ID_COL]) : null);
-function keepEdit(orig, set, was) {
+function keepEdit(orig, set, was, revert) {
   const id = orig[ID_COL];
   const e = edits.find((x) => x.id === id) || { id, set: {}, was: {}, back: {} };
-  e.name = orig["Задача"] || ""; e.back = e.back || {};
+  e.name = orig["Задача"] || ""; e.back = e.back || {}; e.revert = !!revert;
   Object.keys(set).forEach((k) => { e.set[k] = set[k]; if (!(k in e.was) && k in was) e.was[k] = was[k]; if (!(k in e.back)) e.back[k] = orig[k] || ""; });
   edits = edits.filter((x) => x.id !== id).concat(e); saveEdits();
 }
@@ -1306,18 +1312,21 @@ function retryEdit(t) {
   if (t.saving) return;
   if (!mcp || state.offline) { toast("Нет связи с таблицей. Нажмите «Обновить», когда связь появится."); return; }
   const e = editOf(t); if (!e) { t.unsaved = false; render(); return; }
-  writeTask(t, Object.assign({}, e.set), { was: Object.assign({}, e.was), msg: "Изменения сохранены" });
+  writeTask(t, Object.assign({}, e.set), { was: Object.assign({}, e.was), revert: e.revert, msg: e.revert ? "Изменение отменено" : "Изменения сохранены" });
 }
 // «Отменить»: the task goes back to what it was before the change, dates too. The change may have reached the sheet
 // with only its answer lost, so the old values are written back; if it never arrived, that write changes nothing.
+// The undo is kept as such: it has no «Отменить» of its own and is written by itself after the next good reading.
 function forgetEdit(t) {
-  const e = editOf(t); dropEdit(t[ID_COL]); dropAsk("t:" + t[ID_COL]);
+  const e = editOf(t);
+  if (e && e.revert) return;
+  dropEdit(t[ID_COL]); dropAsk("t:" + t[ID_COL]);
   if (!e) { t.unsaved = false; render(); return; }
   const back = Object.assign({}, e.back || e.was), was = {};
   Object.keys(back).forEach((k) => { if (k !== DONE_COL && k !== FAILED_COL) was[k] = e.set[k] ?? ""; });
   t.unsaved = false;
-  if (mcp && !state.offline) { writeTask(t, back, { was, msg: "Изменение отменено" }); return; }
-  Object.assign(t, back); keepEdit(Object.assign({}, t, e.set), back, was); t.unsaved = true; // written once the connection is back
+  if (mcp && !state.offline) { writeTask(t, back, { was, revert: true, msg: "Изменение отменено" }); return; }
+  Object.assign(t, back); keepEdit(Object.assign({}, t, e.set), back, was, true); t.unsaved = true; // written once the connection is back
   classify(t); render();
   toast("Изменение отменено, запишется при связи");
 }
