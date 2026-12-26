@@ -38,7 +38,7 @@
     "Нет связи с таблицей. Нажмите «Обновить», когда связь появится.": "No connection to the sheet. Tap «Refresh» when it is back.",
     "Нет связи с таблицей. Нажмите «Повторить», когда связь появится.": "No connection to the sheet. Tap «Retry» when it is back.",
     "Нет связи: изменение осталось в списке с пометкой «не записано»": "No connection: the change stays in the list marked «not saved»",
-    "Изменение отменено": "Change undone", "нет ответа от скрипта": "no answer from the script",
+    "Изменение отменено": "Change undone", "Изменение отменено, запишется при связи": "Change undone, it is written when the connection is back", "нет ответа от скрипта": "no answer from the script",
     "У этой заметки в таблице нет своего номера (ID): её можно только читать. Обновите скрипт таблицы.": "This note has no ID of its own in the sheet: it is read-only. Update the sheet's script.",
     "Скрипт таблицы старый: вставьте новый Code.gs и выпустите новую версию развёртывания.": "The sheet's script is old: paste the new Code.gs and release a new deployment version.",
     "Снять «Не выполнено»": "Unmark «Not done»", "Снять «Сделано»": "Unmark «Done»", "Высокий приоритет": "High priority",
@@ -141,6 +141,8 @@
     [/^Задачу «([\s\S]*)» уже изменили на другом устройстве\. Сейчас в таблице: ([\s\S]*)\. У вас: ([\s\S]*)\.$/, function (m) {
       var f = function (s) { return s.replace(/(^|; )(Задача|Проект|Срок|Приоритет|Статус|Заметка|Часы): /g, function (_, a, k) { return a + D[k] + ": "; }); };
       return "Task «" + m[1] + "» was already changed on another device. In the sheet: " + f(m[2]) + ". Yours: " + f(m[3]) + "."; }],
+    [/^Задачу «([\s\S]*)» удалили на другом устройстве\. Ваше изменение не записано: ([\s\S]*)\.$/, function (m) {
+      return "Task «" + m[1] + "» was deleted on another device. Your change was not saved: " + m[2].replace(/(^|; )(Задача|Проект|Срок|Приоритет|Статус|Заметка|Часы): /g, function (_, a, k) { return a + D[k] + ": "; }) + "."; }],
     [/^Заметку «([\s\S]*)» изменили на другом устройстве\. Сохранены обе версии, ваша: «([\s\S]*)»\.$/, function (m) { return "Note «" + m[1] + "» was changed on another device. Both versions are saved, yours: «" + m[2] + "»."; }],
     [/^«([\s\S]*)»\. ((?:Не удалось сохранить|Скрипт таблицы|Строка в таблице)[\s\S]*)$/, function (m) { return "«" + m[1] + "». " + tr(m[2]); }],
     [/^Напоминания не включены: служба уведомлений отклонила пробное сообщение \(код (\d+)\)\.$/, function (m) { return "Reminders are not on: the push service refused the test message (code " + m[1] + ")."; }],

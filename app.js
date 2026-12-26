@@ -970,8 +970,8 @@ async function writeTask(t0, set, opt) {
   const name = orig["Задача"] || "Без названия", key = "t:" + (orig[ID_COL] || name);
   dropAsk(key);
   // kept in this browser until the sheet confirms: a lost connection or a closed app does not lose the change
-  const prior = editOf(orig), before = Object.assign({}, orig, prior ? prior.was : {});
-  if (orig[ID_COL]) keepEdit(orig[ID_COL], set, was);
+  const prior = editOf(orig), before = Object.assign({}, orig, prior ? prior.back : {});
+  if (orig[ID_COL]) keepEdit(orig, set, was);
   Object.assign(t, set); t.saving = true; t.unsaved = false; beginWrite(); classify(t); render();
   try {
     const r = await script("save_row", { sheet: SHEET, match: matchOf(orig), row: t.row || 0, set, was });
@@ -1262,28 +1262,45 @@ async function openPermissions() {
 // Edit: the form closes at once and only the fields changed in it are written;
 // a due date the form cannot show («до Нового года») stays as it is unless a new one is picked
 // ---------- changes of tasks that are in the sheet, not written yet ----------
-// { id, set, was }: «was» is what the sheet held before the first of these changes, so another device's change is still noticed
+// { id, name, set, was, back }: «was» is what the sheet held before the first of these changes, so another device's change
+// is still noticed; «back» is every field as it was on screen before, completion dates too, for «Отменить»
 const EDITS = "planner.edits.v1";
 let edits = [];
 try { const o = JSON.parse(localStorage.getItem(EDITS) || "[]"); if (Array.isArray(o)) edits = o.filter((x) => x && x.id && x.set); } catch (e) {}
 const saveEdits = () => { try { localStorage.setItem(EDITS, JSON.stringify(edits)); } catch (e) {} };
 const editOf = (t) => (t && t[ID_COL] ? edits.find((x) => x.id === t[ID_COL]) : null);
-function keepEdit(id, set, was) {
-  const e = edits.find((x) => x.id === id) || { id, set: {}, was: {} };
-  Object.keys(set).forEach((k) => { e.set[k] = set[k]; if (!(k in e.was) && k in was) e.was[k] = was[k]; });
+function keepEdit(orig, set, was) {
+  const id = orig[ID_COL];
+  const e = edits.find((x) => x.id === id) || { id, set: {}, was: {}, back: {} };
+  e.name = orig["Задача"] || ""; e.back = e.back || {};
+  Object.keys(set).forEach((k) => { e.set[k] = set[k]; if (!(k in e.was) && k in was) e.was[k] = was[k]; if (!(k in e.back)) e.back[k] = orig[k] || ""; });
   edits = edits.filter((x) => x.id !== id).concat(e); saveEdits();
 }
 const dropEdit = (id) => { if (id && edits.some((x) => x.id === id)) { edits = edits.filter((x) => x.id !== id); saveEdits(); } };
 // the list just read: a change that reached the sheet is forgotten, the others are shown again with «не записано»
 function withEdits(tasks, fromSheet) {
   // a task deleted on another device: its change has nothing left to change
-  if (fromSheet && edits.some((e) => !tasks.some((t) => t[ID_COL] === e.id))) { edits = edits.filter((e) => tasks.some((t) => t[ID_COL] === e.id)); saveEdits(); }
+  if (fromSheet) {
+    const gone = edits.filter((e) => !tasks.some((t) => t[ID_COL] === e.id));
+    if (gone.length) {
+      edits = edits.filter((e) => !gone.includes(e)); saveEdits();
+      // said with the text, so it can be typed again
+      gone.forEach((e) => ask("t:" + e.id, "warn", "Задачу «" + (e.name || "Без названия") + "» удалили на другом устройстве. Ваше изменение не записано: "
+        + Object.keys(e.set).filter((k) => k !== DONE_COL && k !== FAILED_COL).map((k) => k + ": " + (e.set[k] || "—")).join("; ") + ".", [{ label: "Закрыть" }]));
+    }
+  }
   for (const t of tasks) {
     const e = editOf(t); if (!e) continue;
-    if (fromSheet && Object.keys(e.set).every((k) => cellStr(t[k]) === cellStr(e.set[k]))) { dropEdit(e.id); t.unsaved = false; continue; }
+    if (fromSheet && Object.keys(e.set).every((k) => sameCell(t[k], e.set[k]))) { dropEdit(e.id); t.unsaved = false; continue; }
     if (!t.saving) { Object.assign(t, e.set); t.unsaved = true; classify(t); }
   }
   return tasks;
+}
+// the sheet may show a date written differently: «3.12.2026» is «03.12.2026»
+function sameCell(a, b) {
+  if (cellStr(a) === cellStr(b)) return true;
+  const x = /\d/.test(cellStr(a)) && parseDate(cellStr(a)), y = /\d/.test(cellStr(b)) && parseDate(cellStr(b));
+  return !!(x && y && x.getTime() === y.getTime());
 }
 function retryEdit(t) {
   if (t.saving) return;
@@ -1291,12 +1308,18 @@ function retryEdit(t) {
   const e = editOf(t); if (!e) { t.unsaved = false; render(); return; }
   writeTask(t, Object.assign({}, e.set), { was: Object.assign({}, e.was), msg: "Изменения сохранены" });
 }
-// «Отменить»: the task goes back to what the sheet held
+// «Отменить»: the task goes back to what it was before the change, dates too. The change may have reached the sheet
+// with only its answer lost, so the old values are written back; if it never arrived, that write changes nothing.
 function forgetEdit(t) {
   const e = editOf(t); dropEdit(t[ID_COL]); dropAsk("t:" + t[ID_COL]);
-  if (e) Object.assign(t, e.was);
-  t.unsaved = false; classify(t); render();
-  toast("Изменение отменено");
+  if (!e) { t.unsaved = false; render(); return; }
+  const back = Object.assign({}, e.back || e.was), was = {};
+  Object.keys(back).forEach((k) => { if (k !== DONE_COL && k !== FAILED_COL) was[k] = e.set[k] ?? ""; });
+  t.unsaved = false;
+  if (mcp && !state.offline) { writeTask(t, back, { was, msg: "Изменение отменено" }); return; }
+  Object.assign(t, back); keepEdit(Object.assign({}, t, e.set), back, was); t.unsaved = true; // written once the connection is back
+  classify(t); render();
+  toast("Изменение отменено, запишется при связи");
 }
 
 function saveEdit(fields) {
@@ -1409,8 +1432,8 @@ function openForm(isCopy) {
   if (!$("fStatus").value) $("fStatus").value = OPEN;
   // a new task, not started yet, gets the project chosen in the filter
   const ps = $("fProjSel");
-  if (isCopy !== true && isCopy !== "edit" && !$("fTitle").value && state.project && [...ps.options].some((o) => o.value === state.project)) {
-    ps.value = state.project; $("fProj").hidden = true;
+  if (isCopy !== true && isCopy !== "edit" && !$("fTitle").value) {
+    ps.value = state.project && [...ps.options].some((o) => o.value === state.project) ? state.project : ""; $("fProj").hidden = true;
   }
   $("scrim").hidden = false; document.body.classList.add("modal"); f.scrollTop = 0;
   f.classList.toggle("anchored", tallFrame());

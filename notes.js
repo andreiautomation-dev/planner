@@ -132,7 +132,14 @@ function renderNotes() {
       const u = document.createElement("div"); u.className = "unsv note-unsv";
       const m = document.createElement("span"); m.textContent = "не записано"; u.append(m);
       const btn = (txt, fn) => { const b2 = document.createElement("button"); b2.type = "button"; b2.className = "dbtn"; b2.textContent = txt; b2.addEventListener("click", fn); u.append(b2); };
-      btn("Повторить", () => { if (!mcp || state.offline || notes.offline) { toast("Нет связи с таблицей. Нажмите «Повторить», когда связь появится."); return; } pushNote(x); });
+      btn("Повторить", async () => {
+        if (!mcp) return;
+        // the connection may be back: read the sheet first, then write
+        if (state.offline || notes.offline) await Promise.all([state.offline ? load(true) : null, loadNotes(true)]);
+        if (state.offline || notes.offline) { toast("Нет связи с таблицей. Нажмите «Повторить», когда связь появится."); return; }
+        const y = notes.list.find((n) => n.id === x.id) || x;
+        if (y.unsaved && !y.saving) pushNote(y);
+      });
       btn("Удалить", () => deleteNote(x));
       box.append(u);
     }

@@ -9,6 +9,7 @@ const allFilter = (page) => page.click("#f-all");
 const menu = async (page, id) => { await page.click("#moreBtn"); await page.click(id); };
 async function edit(page, app, title, fill) {
   await (await app.openTask(title)).locator("button", { hasText: "Изменить" }).click();
+  await expect(page.locator("#fTitle")).toBeFocused(); // the form moves the focus there itself a moment after opening
   await fill(); await page.click("#fSave");
 }
 

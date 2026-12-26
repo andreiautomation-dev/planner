@@ -76,6 +76,10 @@ test.describe("заметки", () => {
     await page.evaluate(() => { notes.offline = true; });
     await page.locator(".note-unsv button", { hasText: "Повторить" }).click();
     await expect(app.toast()).toHaveText("Нет связи с таблицей. Нажмите «Повторить», когда связь появится.");
+    sheet.fail = false; // the connection is back: the same button reads the sheet and writes
+    await page.locator(".note-unsv button", { hasText: "Повторить" }).click();
+    await expect.poll(() => sheet.sheets["Заметки"].slice(1).map((r) => r[0])).toEqual(["Без связи"]);
+    await expect(page.locator(".note-unsv")).toHaveCount(0);
   });
 });
 
@@ -128,6 +132,50 @@ test.describe("задачи", () => {
     expect(sheet.tasks()[0]["Срок"]).toBe(day(1));
   });
 
+  test("30: «Отменить» возвращает и дату выполнения; дошедшая запись тоже отменяется в таблице", async ({ page, app, sheet }) => {
+    sheet.sheets["Задачи"].push(["Готовая", "", day(0), "Средний", "Готово", "", day(-10), "", "t1"], row("Шкаф", "t2"));
+    await app.open(); await page.click("#f-all");
+    sheet.fail = true;
+    await page.evaluate(() => setStatus(state.tasks[0], "В работе"));
+    await expect(page.locator(".task.unsaved")).toHaveCount(1);
+    sheet.fail = false;
+    await page.locator(".unsv button", { hasText: "Отменить" }).click();
+    await expect(page.locator(".task.unsaved")).toHaveCount(0);
+    expect(await page.evaluate(() => [state.tasks[0]["Статус"], state.tasks[0]["Выполнено"]])).toEqual(["Готово", day(-10)]);
+    expect(sheet.tasks()[0]).toMatchObject({ "Статус": "Готово", "Выполнено": day(-10) });
+
+    sheet.loseAnswer = "save_row"; // written, but the answer is lost
+    await page.evaluate(() => setStatus(state.tasks[1], "Готово"));
+    await expect(page.locator(".task.unsaved")).toHaveCount(1);
+    expect(sheet.tasks()[1]["Статус"]).toBe("Готово");
+    await page.locator(".unsv button", { hasText: "Отменить" }).click();
+    await expect.poll(() => sheet.tasks()[1]["Статус"]).toBe("В работе");
+    await expect(page.locator(".task.unsaved")).toHaveCount(0);
+  });
+
+  test("30: задачу удалили на другом устройстве: незаписанная правка показана текстом", async ({ page, app, sheet }) => {
+    sheet.sheets["Задачи"].push(row("Шкаф", "t1"), row("Другая", "t2"));
+    await app.open();
+    sheet.fail = true;
+    await page.evaluate(() => writeTask(state.tasks[0], { "Заметка": "длинный текст" }, { msg: "ок" }));
+    await expect(page.locator(".task.unsaved")).toHaveCount(1);
+    sheet.sheets["Задачи"].splice(1, 1); sheet.fail = false;
+    await page.evaluate(() => load());
+    await expect(page.locator(".notice.ask")).toContainText("Задачу «Шкаф» удалили на другом устройстве. Ваше изменение не записано: Заметка: длинный текст.");
+    expect(await page.evaluate(() => localStorage.getItem("planner.edits.v1"))).toBe("[]");
+  });
+
+  test("30: дата в таблице без нуля: дошедшая правка не остаётся «не записано»", async ({ page, app, sheet }) => {
+    sheet.sheets["Задачи"].push(row("Насос", "t1"));
+    await app.open();
+    sheet.loseAnswer = "save_row";
+    await page.evaluate(() => writeTask(state.tasks[0], { "Срок": "03.12.2026" }, { msg: "ок" }));
+    await expect(page.locator(".task.unsaved")).toHaveCount(1);
+    sheet.sheets["Задачи"][1][2] = "3.12.2026";
+    await page.evaluate(() => load());
+    await expect(page.locator(".task.unsaved")).toHaveCount(0);
+  });
+
   test("37: проект из фильтра подставляется в новую задачу", async ({ page, app, sheet }) => {
     sheet.sheets["Задачи"].push(row("А", "t1", { proj: "Цех" }), row("Б", "t2", { proj: "Дом" }));
     await app.open();
@@ -137,6 +185,10 @@ test.describe("задачи", () => {
     await page.fill("#fTitle", "В");
     await page.click("#fSave");
     await expect.poll(() => sheet.tasks().map((x) => x["Проект"])).toEqual(["Цех", "Дом", "Цех"]);
+    await page.click("#addBtn"); await page.click("#fCancel");
+    await page.selectOption("#project", "");
+    await page.click("#addBtn");
+    await expect(page.locator("#fProjSel")).toHaveValue(""); // the filter is off again: no project
   });
 });
 
