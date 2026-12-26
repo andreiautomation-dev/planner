@@ -69,6 +69,12 @@ function mergeNotes(fresh) {
   out.forEach((o) => { list.push(Object.assign(old.get(o.id) || { id: o.id }, o, { unsaved: true })); });
   return list;
 }
+// a note without its own ID (or with one that another row has too) cannot be told apart safely: it is only shown
+function needIds(list) {
+  const seen = new Set(); let bad = false;
+  for (const f of list) { f.noid = !f.id || seen.has(f.id); if (f.noid) bad = true; else seen.add(f.id); }
+  return bad;
+}
 async function loadNotes(quiet) {
   if (!mcp) { renderNotes(); return; }
   if (notes.loading) return;
@@ -76,8 +82,15 @@ async function loadNotes(quiet) {
   const seq = state.wseq;
   notes.loading = true; if (!quiet) renderNotes();
   try {
-    const list = (await readNotes()).list;
+    let list = (await readNotes()).list;
+    // a note typed or copied straight in the sheet has no ID or repeats one: the script gives it its own, then the list is read again
+    if (needIds(list) && !notes.idsAsked) {
+      notes.idsAsked = true;
+      try { await script("fill_ids", { sheet: NOTES }); list = (await readNotes()).list; needIds(list); } catch (e) { /* old script or no connection */ }
+    }
     if (state.wseq !== seq) { notes.wanted = true; return; } // something was written meanwhile
+    notes.idsAsked = false;
+    list = list.map((f) => (f.noid ? Object.assign(f, { id: "row" + f.row }) : f));
     notes.list = mergeNotes(list); notes.offline = false;
   }
   catch (err) { notes.offline = !!notes.list; notice("warn", notes.list ? "Не удалось обновить заметки: показана сохранённая копия." : "Не удалось загрузить заметки. Попробуйте ещё раз.", { label: "Повторить", run: () => loadNotes() }); }
@@ -119,7 +132,16 @@ function renderNotes() {
       const u = document.createElement("div"); u.className = "unsv note-unsv";
       const m = document.createElement("span"); m.textContent = "не записано"; u.append(m);
       const btn = (txt, fn) => { const b2 = document.createElement("button"); b2.type = "button"; b2.className = "dbtn"; b2.textContent = txt; b2.addEventListener("click", fn); u.append(b2); };
-      btn("Повторить", () => { if (!mcp || state.offline || notes.offline) { toast("Нет связи с таблицей. Нажмите «Обновить», когда связь появится."); return; } pushNote(x); });
+      btn("Повторить", async () => {
+        if (!mcp) return;
+        // the connection may be back: read the sheet first, then write
+        const idle = () => new Promise((ok) => { const w = () => (notes.loading || state.loading ? setTimeout(w, 100) : ok()); w(); });
+        await idle(); // a reading already on its way decides first
+        if (state.offline || notes.offline) { await Promise.all([state.offline ? load(true) : null, loadNotes(true)]); await idle(); }
+        if (state.offline || notes.offline) { toast("Нет связи с таблицей. Нажмите «Повторить», когда связь появится."); return; }
+        const y = notes.list.find((n) => n.id === x.id) || x;
+        if (y.unsaved && !y.saving) pushNote(y);
+      });
       btn("Удалить", () => deleteNote(x));
       box.append(u);
     }
@@ -129,7 +151,7 @@ $("noteQ").addEventListener("input", (e) => { notes.q = e.target.value; renderNo
 $("noteAdd").addEventListener("click", () => openNote(null));
 
 function openNote(x) {
-  const ro = !mcp || state.offline || notes.offline;
+  const ro = !mcp || state.offline || notes.offline || !!(x && x.noid);
   if (ro && !x) { notice("warn", "Нет связи с таблицей: заметки сейчас нельзя изменить."); return; }
   if (x && x.saving) return;
   notes.open = x; notes.ro = ro;
@@ -139,7 +161,9 @@ function openNote(x) {
   $("neTitle").value = x ? x.title : ""; $("neText").value = x ? x.text : ""; $("neItem").value = "";
   $("neDate").textContent = x && x.at ? x.at : "";
   $("neDel").hidden = !x || ro; $("neErr").hidden = !ro;
-  if (ro) $("neErr").textContent = "Нет связи с таблицей: заметку можно только читать.";
+  if (ro) $("neErr").textContent = x && x.noid && !notes.offline && mcp && !state.offline
+    ? "У этой заметки в таблице нет своего номера (ID): её можно только читать. Обновите скрипт таблицы."
+    : "Нет связи с таблицей: заметку можно только читать.";
   setPin(!!(x && x.pin));
   setListMode(!!(x && isList(x.text)));
   if ($("noteEd").hidden) pushLayer("note", () => commitNote(true));
@@ -164,6 +188,8 @@ $("noteEd").addEventListener("keydown", (e) => { if (e.key === "Escape") commitN
 
 // ---------- list mode: «[ ] item» lines as rows with a tick box ----------
 let listMode = false, edPin = false;
+let itemEdit = null; // the item open for editing in place: finish(true) keeps what was typed
+const flushItem = () => { if (itemEdit) itemEdit(true); };
 function setPin(on) { edPin = on; $("nePin").setAttribute("aria-pressed", String(on)); $("nePin").title = on ? "Открепить" : "Закрепить наверху"; $("nePin").setAttribute("aria-label", $("nePin").title); }
 $("nePin").addEventListener("click", () => setPin(!edPin));
 function setListMode(on) {
@@ -210,13 +236,14 @@ function renderItems() {
       t.replaceWith(inp);
       let done = false;
       const finish = (save) => {
-        if (done) return; done = true;
+        if (done) return; done = true; if (itemEdit === finish) itemEdit = null;
         const v = capFirst(inp.value.trim()), ls = edLines();
         if (save && v !== m[2]) { if (v) ls[i] = (on ? "[x] " : "[ ] ") + v; else ls.splice(i, 1); }
         setLines(ls);
       };
       inp.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter") { e.preventDefault(); finish(true); } else if (e.key === "Escape") { e.preventDefault(); finish(false); } });
       inp.addEventListener("blur", () => finish(true));
+      itemEdit = finish;
       inp.addEventListener("click", (e) => e.stopPropagation());
       inp.addEventListener("pointerdown", (e) => e.stopPropagation());
       setTimeout(() => { try { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); } catch (e) {} }, 0);
@@ -257,12 +284,15 @@ $("neClear").addEventListener("click", () => {
 // save what is in the editor; with close it also leaves the editor
 function commitNote(close) {
   if (notes.ro) { if (close) closeNote(); return; } // read-only copy: nothing to save
+  flushItem(); // system «Back», «Заметки» or the app going to the background: the item being edited is kept too
   const { title, text, pin } = editorNow();
   const x = notes.open;
   if (!title && !text.trim()) {
     if (!close) return; // the app goes to the background with an empty editor
     if (!x && close) { closeNote(); return; } // an empty new note: nothing to keep
-    $("neErr").textContent = "Заметка пустая: напишите заголовок или текст."; $("neErr").hidden = false; return;
+    $("neErr").textContent = "Заметка пустая: напишите заголовок или текст."; $("neErr").hidden = false;
+    pushLayer("note", () => commitNote(true)); // «Back» already took the editor's history entry: the next «Back» comes here again
+    return;
   }
   if (close) closeNote();
   if (x) { if (!editorSame(x, { title, text, pin })) { Object.assign(x, { title, text, pin, at: stampNow() }); pushNote(x); } return; }
@@ -336,7 +366,7 @@ function keepBoth(x, cur) {
 }
 $("neDel").addEventListener("click", () => { const x = notes.open; closeNote(); if (x) deleteNote(x); });
 async function deleteNote(x) {
-  if (x.saving) return;
+  if (x.saving || x.noid) return; // without its own ID the script could delete another row
   dropAsk("n:" + x.id);
   const back = { title: x.title, text: x.text, pin: !!x.pin, at: x.at };
   const undo = () => { const y = Object.assign({ id: x.id, sv: null }, back); notes.list = notes.list.filter((n) => n.id !== x.id).concat(y); pushNote(y); };

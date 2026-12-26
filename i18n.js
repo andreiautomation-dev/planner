@@ -30,12 +30,16 @@
   // ---------- exact texts ----------
   var D = {
     "Планировщик задач": "Task planner",
-    "Задачи": "Tasks", "Ещё": "More", "Тема": "Theme", "Копия на завтра": "Copy to tomorrow", "Заметки": "Notes", "Раздел": "Section", "Поиск по заметкам": "Search notes", "Новая заметка": "New note", "Назад к заметкам": "Back to notes", "Заголовок": "Title", "Текст заметки": "Note text", "Сохранить": "Save", "Загружаю заметки…": "Loading notes…", "Заметки недоступны без связи с таблицей.": "Notes are unavailable without a connection to the sheet.", "Ничего не найдено.": "Nothing found.", "Заметок пока нет. Нажмите «+», чтобы написать первую.": "No notes yet. Tap «+» to write the first one.", "Без заголовка": "Untitled", "Заметка сохранена": "Note saved", "Заметка удалена": "Note deleted", "Заметка возвращена": "Note restored", "Заметка пустая: напишите заголовок или текст.": "The note is empty: write a title or text.", "Сделать списком": "Make a list", "Изменить пункт": "Edit item", "Не удалось обновить заметки: показана сохранённая копия.": "Could not refresh notes: showing the saved copy.", "Нет связи с таблицей: показана сохранённая копия, заметки можно только читать.": "No connection to the sheet: showing the saved copy, notes are read-only.", "Нет связи с таблицей: заметку можно только читать.": "No connection to the sheet: the note is read-only.", "Сделать задачей на сегодня?": "Make it a task for today?", "Создать задачу": "Create task", "Как текст": "As text", "Убрать отмеченные": "Remove ticked", "Отмеченные убраны": "Ticked items removed", "Новый пункт": "New item", "Добавить пункт": "Add item", "Удерживайте пункт, чтобы сделать из него задачу на сегодня.": "Hold an item to make it a task for today.", "Список пуст. Напишите пункт ниже или скажите его в микрофон.": "The list is empty. Type an item below or say it into the mic.", "Закрепить наверху": "Pin to top", "Открепить": "Unpin", "Закреплена": "Pinned", "Нет связи с таблицей: задачу сейчас не создать.": "No connection to the sheet: the task cannot be created now.", "В листе «Задачи» не хватает колонок. Добавьте задачу через «+».": "The «Задачи» sheet is missing columns. Add the task with «+».", "Не удалось загрузить заметки. Попробуйте ещё раз.": "Could not load notes. Try again.", "Нет связи с таблицей: заметки сейчас нельзя изменить.": "No connection to the sheet: notes cannot be changed now.", "Повторить": "Retry", "Перенести на завтра": "Move to tomorrow", "Перенесено на завтра": "Moved to tomorrow", "Удалить": "Delete", "Задача удалена": "Task deleted", "Задача возвращена": "Task restored", "На завтра": "Tomorrow", "Изменить": "Edit",
+    "Задачи": "Tasks", "Ещё": "More", "Тема": "Theme", "Копия на завтра": "Copy to tomorrow", "Заметки": "Notes", "Раздел": "Section", "Поиск по заметкам": "Search notes", "Новая заметка": "New note", "Назад к заметкам": "Back to notes", "Заголовок": "Title", "Текст заметки": "Note text", "Сохранить": "Save", "Загружаю заметки…": "Loading notes…", "Заметки недоступны без связи с таблицей.": "Notes are unavailable without a connection to the sheet.", "Ничего не найдено.": "Nothing found.", "Заметок пока нет. Нажмите «+», чтобы написать первую.": "No notes yet. Tap «+» to write the first one.", "Без заголовка": "Untitled", "Заметка сохранена": "Note saved", "Заметка удалена": "Note deleted", "Заметка возвращена": "Note restored", "Заметка пустая: напишите заголовок или текст.": "The note is empty: write a title or text.", "Сделать списком": "Make a list", "Изменить пункт": "Edit item", "Пункты списка": "List items", "Не удалось обновить заметки: показана сохранённая копия.": "Could not refresh notes: showing the saved copy.", "Нет связи с таблицей: показана сохранённая копия, заметки можно только читать.": "No connection to the sheet: showing the saved copy, notes are read-only.", "Нет связи с таблицей: заметку можно только читать.": "No connection to the sheet: the note is read-only.", "Сделать задачей на сегодня?": "Make it a task for today?", "Создать задачу": "Create task", "Как текст": "As text", "Убрать отмеченные": "Remove ticked", "Отмеченные убраны": "Ticked items removed", "Новый пункт": "New item", "Добавить пункт": "Add item", "Удерживайте пункт, чтобы сделать из него задачу на сегодня.": "Hold an item to make it a task for today.", "Список пуст. Напишите пункт ниже или скажите его в микрофон.": "The list is empty. Type an item below or say it into the mic.", "Закрепить наверху": "Pin to top", "Открепить": "Unpin", "Закреплена": "Pinned", "Нет связи с таблицей: задачу сейчас не создать.": "No connection to the sheet: the task cannot be created now.", "В листе «Задачи» не хватает колонок. Добавьте задачу через «+».": "The «Задачи» sheet is missing columns. Add the task with «+».", "Не удалось загрузить заметки. Попробуйте ещё раз.": "Could not load notes. Try again.", "Нет связи с таблицей: заметки сейчас нельзя изменить.": "No connection to the sheet: notes cannot be changed now.", "Повторить": "Retry", "Перенести на завтра": "Move to tomorrow", "Перенесено на завтра": "Moved to tomorrow", "Удалить": "Delete", "Задача удалена": "Task deleted", "Задача возвращена": "Task restored", "На завтра": "Tomorrow", "Изменить": "Edit",
     "не записано": "not saved", "Закрыть": "Close", "Срок возвращён": "Date restored",
     "Оставить моё": "Keep mine", "Оставить из таблицы": "Keep the sheet's",
     "Нет связи: задача осталась в списке с пометкой «не записано»": "No connection: the task stays in the list marked «not saved»",
     "Нет связи: заметка осталась в списке с пометкой «не записано»": "No connection: the note stays in the list marked «not saved»",
     "Нет связи с таблицей. Нажмите «Обновить», когда связь появится.": "No connection to the sheet. Tap «Refresh» when it is back.",
+    "Нет связи с таблицей. Нажмите «Повторить», когда связь появится.": "No connection to the sheet. Tap «Retry» when it is back.",
+    "Нет связи: изменение осталось в списке с пометкой «не записано»": "No connection: the change stays in the list marked «not saved»",
+    "Изменение отменено": "Change undone", "Задачу уже изменили на другом устройстве: оставлено то, что в таблице": "The task was already changed on another device: the sheet's version stays", "Изменение отменено, запишется при связи": "Change undone, it is written when the connection is back", "нет ответа от скрипта": "no answer from the script",
+    "У этой заметки в таблице нет своего номера (ID): её можно только читать. Обновите скрипт таблицы.": "This note has no ID of its own in the sheet: it is read-only. Update the sheet's script.",
     "Скрипт таблицы старый: вставьте новый Code.gs и выпустите новую версию развёртывания.": "The sheet's script is old: paste the new Code.gs and release a new deployment version.",
     "Снять «Не выполнено»": "Unmark «Not done»", "Снять «Сделано»": "Unmark «Done»", "Высокий приоритет": "High priority",
     "Данные из Google Таблицы «Планировщик задач»": "Data from the Google Sheet «Планировщик задач»",
@@ -133,10 +137,12 @@
   }
   var R = [
     [/^Изменить задачу: ([\s\S]*)$/, function (m) { return "Edit task: " + m[1]; }],
-    [/^Не удалось сохранить в Google Таблицу\. Изменение не записано, попробуйте ещё раз\. \(([\s\S]*)\)$/, function (m) { return "Could not save to the Google Sheet. The change was not written, please try again. (" + m[1] + ")"; }],
+    [/^Не удалось сохранить в Google Таблицу\. Изменение не записано, попробуйте ещё раз\. \(([\s\S]*)\)$/, function (m) { return "Could not save to the Google Sheet. The change was not written, please try again. (" + tr(m[1]) + ")"; }],
     [/^Задачу «([\s\S]*)» уже изменили на другом устройстве\. Сейчас в таблице: ([\s\S]*)\. У вас: ([\s\S]*)\.$/, function (m) {
       var f = function (s) { return s.replace(/(^|; )(Задача|Проект|Срок|Приоритет|Статус|Заметка|Часы): /g, function (_, a, k) { return a + D[k] + ": "; }); };
       return "Task «" + m[1] + "» was already changed on another device. In the sheet: " + f(m[2]) + ". Yours: " + f(m[3]) + "."; }],
+    [/^Задачу «([\s\S]*)» удалили на другом устройстве\. Ваше изменение не записано: ([\s\S]*)\.$/, function (m) {
+      return "Task «" + m[1] + "» was deleted on another device. Your change was not saved: " + m[2].replace(/(^|; )(Задача|Проект|Срок|Приоритет|Статус|Заметка|Часы): /g, function (_, a, k) { return a + D[k] + ": "; }) + "."; }],
     [/^Заметку «([\s\S]*)» изменили на другом устройстве\. Сохранены обе версии, ваша: «([\s\S]*)»\.$/, function (m) { return "Note «" + m[1] + "» was changed on another device. Both versions are saved, yours: «" + m[2] + "»."; }],
     [/^«([\s\S]*)»\. ((?:Не удалось сохранить|Скрипт таблицы|Строка в таблице)[\s\S]*)$/, function (m) { return "«" + m[1] + "». " + tr(m[2]); }],
     [/^Напоминания не включены: служба уведомлений отклонила пробное сообщение \(код (\d+)\)\.$/, function (m) { return "Reminders are not on: the push service refused the test message (code " + m[1] + ")."; }],
@@ -201,7 +207,9 @@
   }
 
   // user data is never translated
-  var SKIP = ".title, .note, .proj, .pn, .group-h:not(.day-h) > span:first-child, #tip > div, datalist, #langBtn, [data-noi18n]";
+  var SKIP = ".title, .note, .proj, .pn, .group-h:not(.day-h) > span:first-child, #tip > div, datalist, #langBtn, [data-noi18n], .nc-title, .nc-text, .ni-t";
+  // words the page puts in place of empty user text: translated even there
+  var STUB = { "Без проекта": 1, "Без заголовка": 1, "Без названия": 1, "без названия": 1 };
   function skipped(el) {
     if (!el || el.nodeType !== 1) return false;
     if (el.closest(SKIP)) return true;
@@ -212,13 +220,13 @@
   var busy = false;
   function doNode(n) {
     if (n.nodeType === 3) {
-      if (skipped(n.parentElement) && n.nodeValue.trim() !== "Без проекта") return;
+      if (skipped(n.parentElement) && !STUB[n.nodeValue.trim()]) return;
       var v = tr(n.nodeValue); if (v !== n.nodeValue) n.nodeValue = v;
     } else if (n.nodeType === 1) {
       if (n.tagName === "SCRIPT" || n.tagName === "STYLE") return;
       var sk = skipped(n);
       if (!sk || n.matches(".title, .copy-btn, .check, .nc-cnt, .src")) ATTRS.forEach(function (a) { if (n.hasAttribute(a)) { var o = n.getAttribute(a), v = tr(o); if (v !== o) n.setAttribute(a, v); } });
-      if (sk) return;
+      if (sk) { for (var k = n.firstChild; k; k = k.nextSibling) if (k.nodeType === 3 && STUB[k.nodeValue.trim()]) doNode(k); return; }
       for (var c = n.firstChild; c; c = c.nextSibling) doNode(c);
     }
   }

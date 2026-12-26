@@ -427,14 +427,17 @@ function taskRow(t) {
   const bits = [];
   if (hoursOf(t)) bits.push(fmtH(hoursOf(t)));
   if (t["Заметка"]) bits.push(t["Заметка"]);
-  info.textContent = bits.join(" · ");
+  // hours are translated, the note is the user's own text and is not
+  if (hoursOf(t)) { const h = document.createElement("span"); h.textContent = fmtH(hoursOf(t)); info.append(h); }
+  if (t["Заметка"]) { const nt = document.createElement("span"); nt.setAttribute("data-noi18n", ""); nt.textContent = (hoursOf(t) ? " · " : "") + t["Заметка"]; info.append(nt); }
   row.append(title, due);
   if (bits.length) row.append(info);
   if (t.unsaved) {
     const u = document.createElement("div"); u.className = "unsv";
     const m = document.createElement("span"); m.textContent = "не записано"; u.append(m);
     const btn = (txt, fn) => { const b = document.createElement("button"); b.type = "button"; b.className = "dbtn"; b.textContent = txt; b.addEventListener("click", fn); u.append(b); };
-    btn("Повторить", () => retryNew(t)); btn("Удалить", () => forgetNew(t));
+    if (inOutbox(t)) { btn("Повторить", () => retryNew(t)); btn("Удалить", () => forgetNew(t)); }
+    else { btn("Повторить", () => retryEdit(t)); if (!(editOf(t) || {}).revert) btn("Отменить", () => forgetEdit(t)); }
     row.append(u);
   }
   row.append(det);
@@ -536,7 +539,8 @@ function renderList() {
   const empty = (txt) => { const e = document.createElement("div"); e.className = "empty"; e.textContent = txt; list.append(e); };
   if (!state.tasks) { empty(state.loading ? "Загружаю таблицу…" : "Таблица пока не загружена."); return; }
   const fn = FILTERS.find((f) => f[0] === state.filter)?.[2] || (() => true);
-  const items = scoped().filter(fn).filter((t) => !state.day || bucketOf(t) === state.day).sort(sorter);
+  // a change not written yet stays in sight with its «Повторить», even if the filter would hide the task now
+  const items = scoped().filter((t) => fn(t) || (t.unsaved && editOf(t))).filter((t) => !state.day || bucketOf(t) === state.day).sort(sorter);
   if (state.view === "week") { renderWeek(list, items); return; }
   if (!items.length) {
     empty(!state.tasks.length ? "В таблице пока нет задач. Нажмите «+ Задача»." : state.q ? "По запросу «" + state.q + "» ничего не найдено." : "В этом фильтре задач нет.");
@@ -965,15 +969,28 @@ async function writeTask(t0, set, opt) {
   if (!opt.was) Object.keys(set).forEach((k) => { if (k !== DONE_COL && k !== FAILED_COL) was[k] = orig[k] || ""; });
   const name = orig["Задача"] || "Без названия", key = "t:" + (orig[ID_COL] || name);
   dropAsk(key);
-  Object.assign(t, set); t.saving = true; beginWrite(); classify(t); render();
+  // kept in this browser until the sheet confirms: a lost connection or a closed app does not lose the change
+  const prior = editOf(orig), before = Object.assign({}, orig, prior ? prior.back : {});
+  if (orig[ID_COL]) keepEdit(orig, set, was, opt.revert);
+  Object.assign(t, set); t.saving = true; t.unsaved = false; beginWrite(); classify(t); render();
   try {
     const r = await script("save_row", { sheet: SHEET, match: matchOf(orig), row: t.row || 0, set, was });
+    dropEdit(orig[ID_COL]);
     t.row = r.row; applyRow(t, r.cur);
     state.updatedAt = new Date();
     toast(opt.msg, opt.undo);
   } catch (err) {
-    Object.assign(t, orig);
-    if (err && err.code === "conflict") {
+    if (err && err.code === "network" && editOf(orig)) {
+      t.unsaved = true; // the change stays on screen with «не записано» and its own «Повторить»
+      toast("Нет связи: изменение осталось в списке с пометкой «не записано»");
+      return;
+    }
+    dropEdit(orig[ID_COL]);
+    Object.assign(t, before);
+    if (err && err.code === "conflict" && opt.revert) {
+      // undoing, while another device changed the same field: there is nothing to undo, the sheet's version stays
+      applyRow(t, err.cur); toast("Задачу уже изменили на другом устройстве: оставлено то, что в таблице");
+    } else if (err && err.code === "conflict") {
       applyRow(t, err.cur);
       const theirs = err.fields.map((f) => f + ": " + (cellStr(err.cur[f]) || "—")).join("; ");
       const mine = err.fields.map((f) => f + ": " + (set[f] || "—")).join("; ");
@@ -1169,7 +1186,7 @@ function dropCache() { try { localStorage.removeItem(CACHE); } catch (e) {} }
 function showCache(why) {
   const c = readCache();
   if (!c) return false;
-  state.tasks = withOutbox(c.tasks.map(classify)); state.offline = true; state.cachedAt = new Date(c.at);
+  state.tasks = withOutbox(withEdits(c.tasks.map(classify), false)); state.offline = true; state.cachedAt = new Date(c.at);
   const at = state.cachedAt.toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
   notice("warn", why + " Показан список, сохранённый " + at + ". Изменения недоступны, пока нет связи.", mcp ? { label: "Повторить", run: () => load() } : null);
   return true;
@@ -1185,7 +1202,10 @@ async function load(quiet) {
   try {
     const tasks = await fetchTasks();
     if (state.wseq !== seq) { state.loadWanted = true; return; } // something was written meanwhile: this copy is already old
-    state.tasks = withOutbox(tasks.map(classify));
+    state.tasks = withOutbox(withEdits(tasks.map(classify), true));
+    // an undo made without a connection is written by itself now that the sheet answers
+    const undos = state.tasks.filter((t) => t.unsaved && (editOf(t) || {}).revert);
+    if (undos.length) setTimeout(() => undos.forEach((t) => { if (t.unsaved && !t.saving && !state.offline) retryEdit(t); }), 0);
     if (openTask && !state.tasks.includes(openTask)) {
       const o = openTask;
       openTask = state.tasks.find((t) => (o[ID_COL] ? t[ID_COL] === o[ID_COL] : t["Задача"] === o["Задача"] && t["Проект"] === o["Проект"] && t["Срок"] === o["Срок"])) || null;
@@ -1247,6 +1267,70 @@ async function openPermissions() {
 }
 // Edit: the form closes at once and only the fields changed in it are written;
 // a due date the form cannot show («до Нового года») stays as it is unless a new one is picked
+// ---------- changes of tasks that are in the sheet, not written yet ----------
+// { id, name, set, was, back }: «was» is what the sheet held before the first of these changes, so another device's change
+// is still noticed; «back» is every field as it was on screen before, completion dates too, for «Отменить»
+const EDITS = "planner.edits.v1";
+let edits = [];
+try { const o = JSON.parse(localStorage.getItem(EDITS) || "[]"); if (Array.isArray(o)) edits = o.filter((x) => x && x.id && x.set); } catch (e) {}
+const saveEdits = () => { try { localStorage.setItem(EDITS, JSON.stringify(edits)); } catch (e) {} };
+const editOf = (t) => (t && t[ID_COL] ? edits.find((x) => x.id === t[ID_COL]) : null);
+function keepEdit(orig, set, was, revert) {
+  const id = orig[ID_COL];
+  const e = edits.find((x) => x.id === id) || { id, set: {}, was: {}, back: {} };
+  e.name = orig["Задача"] || ""; e.back = e.back || {}; e.revert = !!revert;
+  Object.keys(set).forEach((k) => { e.set[k] = set[k]; if (!(k in e.was) && k in was) e.was[k] = was[k]; if (!(k in e.back)) e.back[k] = orig[k] || ""; });
+  edits = edits.filter((x) => x.id !== id).concat(e); saveEdits();
+}
+const dropEdit = (id) => { if (id && edits.some((x) => x.id === id)) { edits = edits.filter((x) => x.id !== id); saveEdits(); } };
+// the list just read: a change that reached the sheet is forgotten, the others are shown again with «не записано»
+function withEdits(tasks, fromSheet) {
+  // a task deleted on another device: its change has nothing left to change
+  if (fromSheet) {
+    const gone = edits.filter((e) => !tasks.some((t) => t[ID_COL] === e.id));
+    if (gone.length) {
+      edits = edits.filter((e) => !gone.includes(e)); saveEdits();
+      // said with the text, so it can be typed again
+      gone.forEach((e) => ask("t:" + e.id, "warn", "Задачу «" + (e.name || "Без названия") + "» удалили на другом устройстве. Ваше изменение не записано: "
+        + Object.keys(e.set).filter((k) => k !== DONE_COL && k !== FAILED_COL).map((k) => k + ": " + (e.set[k] || "—")).join("; ") + ".", [{ label: "Закрыть" }]));
+    }
+  }
+  for (const t of tasks) {
+    const e = editOf(t); if (!e) continue;
+    if (fromSheet && Object.keys(e.set).every((k) => sameCell(t[k], e.set[k]))) { dropEdit(e.id); t.unsaved = false; continue; }
+    if (!t.saving) { Object.assign(t, e.set); t.unsaved = true; classify(t); }
+  }
+  return tasks;
+}
+// the sheet may show a date written differently: «3.12.2026» is «03.12.2026»
+function sameCell(a, b) {
+  if (cellStr(a) === cellStr(b)) return true;
+  const x = /\d/.test(cellStr(a)) && parseDate(cellStr(a)), y = /\d/.test(cellStr(b)) && parseDate(cellStr(b));
+  return !!(x && y && x.getTime() === y.getTime());
+}
+function retryEdit(t) {
+  if (t.saving) return;
+  if (!mcp || state.offline) { toast("Нет связи с таблицей. Нажмите «Обновить», когда связь появится."); return; }
+  const e = editOf(t); if (!e) { t.unsaved = false; render(); return; }
+  writeTask(t, Object.assign({}, e.set), { was: Object.assign({}, e.was), revert: e.revert, msg: e.revert ? "Изменение отменено" : "Изменения сохранены" });
+}
+// «Отменить»: the task goes back to what it was before the change, dates too. The change may have reached the sheet
+// with only its answer lost, so the old values are written back; if it never arrived, that write changes nothing.
+// The undo is kept as such: it has no «Отменить» of its own and is written by itself after the next good reading.
+function forgetEdit(t) {
+  const e = editOf(t);
+  if (e && e.revert) return;
+  dropEdit(t[ID_COL]); dropAsk("t:" + t[ID_COL]);
+  if (!e) { t.unsaved = false; render(); return; }
+  const back = Object.assign({}, e.back || e.was), was = {};
+  Object.keys(back).forEach((k) => { if (k !== DONE_COL && k !== FAILED_COL) was[k] = e.set[k] ?? ""; });
+  t.unsaved = false;
+  if (mcp && !state.offline) { writeTask(t, back, { was, revert: true, msg: "Изменение отменено" }); return; }
+  Object.assign(t, back); keepEdit(Object.assign({}, t, e.set), back, was, true); t.unsaved = true; // written once the connection is back
+  classify(t); render();
+  toast("Изменение отменено, запишется при связи");
+}
+
 function saveEdit(fields) {
   const t = editing, set = {}, was = {};
   for (const k of Object.keys(fields)) if (fields[k] !== editForm[k]) { set[k] = fields[k]; was[k] = editWas[k]; }
@@ -1355,6 +1439,11 @@ function openForm(isCopy) {
     $("addForm").reset(); $("formTitle").textContent = "Новая задача"; renderForm(); $("fStatus").value = OPEN; $("fPrio").value = "Средний";
   }
   if (!$("fStatus").value) $("fStatus").value = OPEN;
+  // a new task, not started yet, gets the project chosen in the filter
+  const ps = $("fProjSel");
+  if (isCopy !== true && isCopy !== "edit" && !$("fTitle").value) {
+    ps.value = state.project && [...ps.options].some((o) => o.value === state.project) ? state.project : ""; $("fProj").hidden = true;
+  }
   $("scrim").hidden = false; document.body.classList.add("modal"); f.scrollTop = 0;
   f.classList.toggle("anchored", tallFrame());
   if (tallFrame()) placeNearTap(f, f.offsetHeight); else f.style.top = "";

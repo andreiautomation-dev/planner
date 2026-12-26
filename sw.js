@@ -1,7 +1,7 @@
 // Offline shell for «Планировщик задач». Page files: network first (updates arrive at once), the saved copy when the site
 // is offline, answers with an error or does not answer.
 // Fonts: cache first. Requests to Google Apps Script are never cached.
-const CACHE = "planner-shell-v58";
+const CACHE = "planner-shell-v59";
 const PUSH = "planner-push"; // reminder settings of this phone: script address and its reminder secret
 const SHELL = ["./", "./index.html", "./styles.css", "./app.js", "./notes.js", "./adapter.js", "./i18n.js", "./report.js", "./vendor/jspdf.umd.min.js", "./vendor/jspdf.plugin.autotable.min.js", "./vendor/Roboto-Regular.ttf", "./vendor/Roboto-Bold.ttf", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
 // «reload»: the files of a new version come from the server, not from the browser's 10-minute copy
@@ -60,7 +60,9 @@ self.addEventListener("push", (e) => {
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();
   e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((ws) => {
-    for (const w of ws) if ("focus" in w) return w.focus();
-    return self.clients.openWindow("./");
+    // only a window of this app: another app on the same site (another folder) is not this one
+    const scope = (self.registration && self.registration.scope) || "";
+    for (const w of ws) if ("focus" in w && scope && String(w.url).startsWith(scope)) return w.focus();
+    return self.clients.openWindow(scope || "./");
   }));
 });
