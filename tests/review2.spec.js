@@ -97,7 +97,9 @@ test.describe("задачи", () => {
     await page.locator(".unsv button", { hasText: "Повторить" }).click();
     await expect.poll(() => sheet.tasks()[0]["Заметка"]).toBe("Длинная заметка по пуску");
     await expect(page.locator(".task.unsaved")).toHaveCount(0);
-    expect(await page.evaluate(() => localStorage.getItem("planner.edits.v1"))).toBe("[]");
+    // the browser forgets the change once the sheet's answer arrives
+    await expect.poll(() => page.evaluate(() => localStorage.getItem("planner.edits.v1"))).toBe("[]");
+    await expect(page.locator(".task.saving")).toHaveCount(0);
   });
 
   test("30: «Сделано» без связи и «Отменить» возвращает как в таблице", async ({ page, app, sheet }) => {
